@@ -26,15 +26,19 @@ export function NotificationPreferencesScreen() {
   return (
     <View style={styles.screen}>
       <ScreenHeader title="Notification Preferences" />
-      {isPending ? (
+      {isPending || (!isError && !prefs) ? (
         <ActivityIndicator color={colors.primary} style={styles.loader} />
       ) : isError ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{getErrorMessage(error)}</Text>
           <Button title="Try again" variant="secondary" onPress={() => refetch()} />
         </View>
-      ) : (
+      ) : prefs ? (
         <ScrollView contentContainerStyle={styles.content}>
+          <Text style={styles.note}>
+            Saved on this device only. Your account doesn&apos;t store notification settings yet.
+          </Text>
+
           <View style={styles.channels}>
             {CHANNELS.map(({ key, label }) => (
               <View key={key} style={styles.channel}>
@@ -118,7 +122,7 @@ export function NotificationPreferencesScreen() {
             />
           </SettingsSection>
         </ScrollView>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -140,6 +144,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   channelLabel: { fontSize: 14, color: colors.textSecondary },
+  note: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
   loader: { marginTop: 40 },
   errorBox: { gap: 12, padding: 16 },
   errorText: { fontSize: 15, color: colors.danger, textAlign: 'center' },

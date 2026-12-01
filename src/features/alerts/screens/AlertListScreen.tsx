@@ -16,6 +16,7 @@ import { ALERT_WIDGETS, type AlertCategoryId } from '@/api/endpoints';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useVisibleAlertCategories } from '@/features/auth/permissions';
 import { useDashboardSummary } from '@/features/dashboard/hooks';
 import { colors, radius } from '@/theme/colors';
 
@@ -24,18 +25,36 @@ import { CategoryChips, type CategoryChip } from '../components/CategoryChips';
 import { useAlertList, useDebouncedValue } from '../hooks';
 import type { AlertItem } from '../schemas';
 
-const DEFAULT_CATEGORY: AlertCategoryId = 'highCost';
-
-function isCategory(value: unknown): value is AlertCategoryId {
-  return typeof value === 'string' && value in ALERT_WIDGETS;
-}
-
 export function AlertListScreen() {
   const params = useLocalSearchParams<{ category?: string }>();
-  const category = isCategory(params.category) ? params.category : DEFAULT_CATEGORY;
+  const visible = useVisibleAlertCategories();
+  const requested = visible.find((id) => id === params.category);
+  // fall back to the first allowed category
+  const category: AlertCategoryId | undefined = requested ?? visible[0];
 
+  if (!category) {
+    return (
+      <View style={styles.screen}>
+        <ScreenHeader title="Alerts" showBack={false} />
+        <View style={styles.message}>
+          <Text style={styles.messageText}>
+            No alert types are enabled for your account. Ask your administrator for access.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+  return <AlertList category={category} visible={visible} />;
+}
+
+function AlertList({
+  category,
+  visible,
+}: {
+  category: AlertCategoryId;
+  visible: AlertCategoryId[];
+}) {
   const [searchText, setSearchText] = useState('');
-  // Wait until typing pauses, and ignore 1-letter searches, to avoid a request per keystroke.
   const debounced = useDebouncedValue(searchText.trim(), 400);
   const search = debounced.length >= 2 ? debounced : '';
 
@@ -52,16 +71,15 @@ export function AlertListScreen() {
     isFetchingNextPage,
   } = useAlertList(category, search);
 
-  // Chip counts come from the Dashboard summary (already cached if the user came from there).
   const { data: summary } = useDashboardSummary(true);
   const chips = useMemo<CategoryChip[]>(() => {
     const counts = new Map(summary?.alertCategories.map((c) => [c.id, c.count]));
-    return (Object.keys(ALERT_WIDGETS) as AlertCategoryId[]).map((id) => ({
+    return visible.map((id) => ({
       id,
       label: ALERT_WIDGETS[id].label,
       count: counts.get(id),
     }));
-  }, [summary]);
+  }, [summary, visible]);
 
   const selectCategory = useCallback((id: AlertCategoryId) => {
     router.setParams({ category: id });

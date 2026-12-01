@@ -9,7 +9,6 @@ type AuthState = {
   isHydrated: boolean;
   hydrate: () => Promise<void>;
   signIn: (session: Session) => Promise<void>;
-  /** Saves a fresher copy of the signed-in user (permissions, widget settings…). */
   updateUser: (user: User) => Promise<void>;
   signOut: () => Promise<void>;
 };

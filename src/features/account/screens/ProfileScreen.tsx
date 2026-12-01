@@ -10,14 +10,13 @@ import { colors } from '@/theme/colors';
 import { Avatar } from '../components/ProfileCard';
 import { useProfile } from '../hooks';
 
-/** "PharmacyUser" -> "Pharmacy User", "SysAdmin" -> "Sys Admin". */
 function humanize(value: string) {
   return value.replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 
 export function ProfileScreen() {
   const { data, refetch, isRefetching } = useProfile();
-  // If the live refresh fails, keep showing the user saved at login instead of a blank page.
+  // fall back to the saved user if the refresh fails
   const cachedUser = useAuthStore((s) => s.user);
   const user = data ?? cachedUser;
   const logout = useLogout();
@@ -52,7 +51,9 @@ export function ProfileScreen() {
               {user.roles.length > 0 && (
                 <SettingsRow caption="Role" title={user.roles.map(humanize).join(' • ')} />
               )}
-              {!!user.userType && <SettingsRow caption="User type" title={humanize(user.userType)} />}
+              {!!user.userType && (
+                <SettingsRow caption="User type" title={humanize(user.userType)} />
+              )}
               {!!user.title && <SettingsRow caption="Title" title={user.title} />}
               <SettingsRow
                 caption="Assigned facilities"

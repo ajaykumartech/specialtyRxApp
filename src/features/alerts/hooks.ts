@@ -7,10 +7,10 @@ import { FIRST_PAGE, alertsApi } from './api';
 import { nextPageParam, type AlertItem } from './schemas';
 
 export const alertKeys = {
-  list: (category: AlertCategoryId, search: string) => ['alerts', 'list', category, search] as const,
+  list: (category: AlertCategoryId, search: string) =>
+    ['alerts', 'list', category, search] as const,
 };
 
-/** Paginated alert list for one category. Pages load as the user scrolls. */
 export function useAlertList(category: AlertCategoryId, search: string) {
   const query = useInfiniteQuery({
     queryKey: alertKeys.list(category, search),
@@ -19,7 +19,7 @@ export function useAlertList(category: AlertCategoryId, search: string) {
     getNextPageParam: (_last, pages) => nextPageParam(pages),
   });
 
-  // Flatten pages and drop duplicates (rows can shift between pages while new alerts arrive).
+  // rows can shift between pages when new alerts arrive, so dedupe by id
   const items = useMemo(() => {
     const seen = new Set<string>();
     const all: AlertItem[] = [];
@@ -38,7 +38,6 @@ export function useAlertList(category: AlertCategoryId, search: string) {
   return { ...query, items, total };
 }
 
-/** Returns `value` once it has stopped changing for `delayMs`. */
 export function useDebouncedValue<T>(value: T, delayMs = 400) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {

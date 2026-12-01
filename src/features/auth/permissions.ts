@@ -1,23 +1,26 @@
-import type { RoleWithPermissions } from '@/api/endpoints';
+import { useMemo } from 'react';
+
+import { getVisibleWidgets, type AlertCategoryId, type RoleWithPermissions } from '@/api/endpoints';
 import { useAuthStore } from '@/store/authStore';
 
 import type { User } from './schemas';
 
-/** True when the user has the permission, e.g. hasPermission(user, 'canViewHighCost'). */
 export function hasPermission(user: User | null | undefined, permission: string) {
   return !!user?.permissions.includes(permission);
 }
 
-/**
- * The stored permissions in the `roles` shape that the helpers in api/endpoints.ts expect
- * (getVisibleWidgets, hasWidgetPermission).
- */
+// Converts stored permissions to the roles shape used by getVisibleWidgets.
 export function rolesFor(user: User | null | undefined): RoleWithPermissions[] {
   if (!user) return [];
   return [{ permissions: Object.fromEntries(user.permissions.map((p) => [p, true])) }];
 }
 
-/** React hook: re-renders when the signed-in user's permissions change. */
 export function usePermission(permission: string) {
   return useAuthStore((s) => hasPermission(s.user, permission));
+}
+
+// Used by both the dashboard tiles and the alert chips.
+export function useVisibleAlertCategories(): AlertCategoryId[] {
+  const user = useAuthStore((s) => s.user);
+  return useMemo(() => getVisibleWidgets(rolesFor(user), user?.settings), [user]);
 }

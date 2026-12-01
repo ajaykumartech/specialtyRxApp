@@ -8,6 +8,7 @@ import {
   toSession,
   type ForgotPasswordInput,
   type LoginInput,
+  type User,
 } from './schemas';
 
 export const authApi = {
@@ -28,7 +29,18 @@ export const authApi = {
     return messageResponseSchema.parse(data);
   },
 
-  async logout() {
-    await apiClient.post(ENDPOINTS.auth.logout);
+  /**
+   * Records the logout in the activity log (same body as the web app). The server keeps no
+   * session, so the caller must still clear the local token. `screen` = where logout happened.
+   */
+  async logout(user: Pick<User, 'id' | 'email'> | null, screen = 'account') {
+    if (!user?.id || !user.email) return;
+    await apiClient.post(ENDPOINTS.auth.logout, {
+      userId: user.id,
+      userName: user.email,
+      actionName: screen,
+      ActionType: 'logout',
+      ActionDetails: '',
+    });
   },
 };

@@ -1,12 +1,7 @@
-/**
- * Dev-only network logger: prints every API request and response to the Metro console.
- * Secrets (tokens, passwords) are replaced with "[hidden]" before printing.
- * Does nothing in release builds.
- */
+// Dev-only request/response logging. Tokens, passwords and patient fields are masked.
 import type { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 const SECRET_KEYS = /token|password|authorization|secret/i;
-/** Patient identifiers (PHI): never printed, even in dev logs. */
 const PATIENT_KEYS = /^(patName|patID|patientName|patientId|dob|dateOfBirth|ssn|mrn)$/i;
 const MAX_CHARS = 3000;
 
@@ -36,7 +31,7 @@ function pretty(value: unknown) {
   const body = parseBody(value);
   const text = JSON.stringify(redact(body), null, 2) ?? '';
   if (text.length <= MAX_CHARS) return text;
-  // Long body: list top-level keys first so fields after a big array (e.g. paging) still show.
+  // print top-level keys first so fields after a long array aren't cut off
   const summary =
     body && typeof body === 'object' && !Array.isArray(body)
       ? Object.entries(body)

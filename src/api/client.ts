@@ -32,5 +32,4 @@ apiClient.interceptors.response.use(undefined, async (error) => {
   return Promise.reject(error);
 });
 
-// Dev only: logs every request/response to Metro, with tokens and passwords hidden.
 attachNetworkLogger(apiClient);

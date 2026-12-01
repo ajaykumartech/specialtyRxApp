@@ -4,15 +4,7 @@
  */
 import { ALERT_WIDGETS, ENDPOINTS } from '@/api/endpoints';
 
-import {
-  mockAccounts,
-  mockAlertTypes,
-  mockAppInfo,
-  mockDashboardSummary,
-  mockDashboardWidgets,
-  mockNotificationPreferences,
-  mockAlertRows,
-} from './data';
+import { mockAccounts, mockAppInfo, mockDashboardSummary, mockAlertRows } from './data';
 
 export type MockRequest = {
   body: Record<string, unknown>;
@@ -54,19 +46,6 @@ function withAuth(handler: AuthedHandler): Handler {
   };
 }
 
-function alertType(id: string) {
-  return mockAlertTypes.find((t) => t.id === id);
-}
-
-function widgetsResponse() {
-  return {
-    widgets: mockDashboardWidgets.flatMap((w) => {
-      const type = alertType(w.id);
-      return type ? [{ ...w, label: type.label, openAlerts: type.openAlerts }] : [];
-    }),
-  };
-}
-
 export const mockHandlers: Record<string, Handler> = {
   // ---------- auth ----------
   [`POST ${ENDPOINTS.auth.login}`]: ({ body }) => {
@@ -77,7 +56,6 @@ export const mockHandlers: Record<string, Handler> = {
       (a) => a.user.email.toLowerCase() === email && a.password === body.password,
     );
     if (!account) return { status: 401, data: { message: 'Invalid email or password.' } };
-    // Same shape as the real Specialty365 /auth/login response (see loginResponseSchema).
     const { user } = account;
     return {
       status: 200,
@@ -125,7 +103,6 @@ export const mockHandlers: Record<string, Handler> = {
   })),
 
   // ---------- account ----------
-  // Same shape as the real GET /tokeninfo.
   [`GET ${ENDPOINTS.account.profile}`]: withAuth((_, { user }) => ({
     status: 200,
     data: {
@@ -152,36 +129,16 @@ export const mockHandlers: Record<string, Handler> = {
     return { status: 200, data: { message: 'Password updated.' } };
   }),
 
-  [`GET ${ENDPOINTS.account.notificationPreferences}`]: withAuth(() => ({
-    status: 200,
-    data: mockNotificationPreferences,
-  })),
-
-  [`PUT ${ENDPOINTS.account.notificationPreferences}`]: withAuth(({ body }) => {
-    Object.assign(mockNotificationPreferences, body);
-    return { status: 200, data: mockNotificationPreferences };
-  }),
-
-  [`GET ${ENDPOINTS.account.dashboardWidgets}`]: withAuth(() => ({
-    status: 200,
-    data: widgetsResponse(),
-  })),
-
-  [`PUT ${ENDPOINTS.account.dashboardWidgets}`]: withAuth(({ body }) => {
-    const incoming = (body.widgets ?? []) as { id: string; visible: boolean }[];
-    const next = incoming.flatMap((w) => {
-      const current = mockDashboardWidgets.find((c) => c.id === w.id);
-      if (!current) return [];
-      return [{ ...current, visible: current.locked ? true : w.visible }];
-    });
-    mockDashboardWidgets.splice(0, mockDashboardWidgets.length, ...next);
-    return { status: 200, data: widgetsResponse() };
+  [`POST ${ENDPOINTS.user.settings}`]: withAuth(({ body }, account) => {
+    const values = (body.settingValues ?? {}) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(values)) account.user.settings[key] = String(value);
+    return { status: 200, data: { message: 'Settings saved.' } };
   }),
 
   // ---------- app ----------
   [`GET ${ENDPOINTS.app.info}`]: () => ({ status: 200, data: mockAppInfo }),
 
-  // ---------- alert lists: GET /<widget path>?searchValue&page ----------
+  // ---------- alert lists ----------
   ...Object.fromEntries(
     Object.entries(ALERT_WIDGETS).map(([category, widget]) => [
       `GET ${widget.path}`,
@@ -190,7 +147,6 @@ export const mockHandlers: Record<string, Handler> = {
   ),
 };
 
-/** The API's `roles` array: one role whose permissions map is true for every granted name. */
 function mockRoles(user: (typeof mockAccounts)[number]['user']) {
   return [
     {
@@ -205,7 +161,9 @@ const MOCK_ALERTS_PER_CATEGORY = 45;
 const MOCK_PAGE_SIZE = 20;
 
 function alertListResponse(category: string, query: Record<string, unknown>): MockResult {
-  const search = String(query.searchValue ?? '').trim().toLowerCase();
+  const search = String(query.searchValue ?? '')
+    .trim()
+    .toLowerCase();
   const page = Math.max(1, Number(query.page) || 1);
   const rows = mockAlertRows(category, MOCK_ALERTS_PER_CATEGORY).filter(
     (row) =>
@@ -214,11 +172,15 @@ function alertListResponse(category: string, query: Record<string, unknown>): Mo
         v.toLowerCase().includes(search),
       ),
   );
+  const totalPages = Math.ceil(rows.length / MOCK_PAGE_SIZE);
   return {
     status: 200,
     data: {
+      count: rows.length,
+      page,
+      nextPage: page < totalPages ? page + 1 : null,
+      totalPages,
       results: rows.slice((page - 1) * MOCK_PAGE_SIZE, page * MOCK_PAGE_SIZE),
-      totalCount: rows.length,
     },
   };
 }

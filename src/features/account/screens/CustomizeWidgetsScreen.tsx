@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { getErrorMessage } from '@/api/errors';
-import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandSwitch, SettingsRow, SettingsSection } from '@/components/settings/SettingsList';
@@ -17,16 +15,15 @@ function alertsText(count: number) {
 }
 
 export function CustomizeWidgetsScreen() {
-  const { data, isPending, isError, error, refetch } = useDashboardWidgets();
+  const { widgets, canEdit } = useDashboardWidgets();
   const save = useUpdateDashboardWidgets();
   const [dragging, setDragging] = useState(false);
 
-  const widgets = data?.widgets ?? [];
   const visible = widgets.filter((w) => w.visible);
   const hidden = widgets.filter((w) => !w.visible);
 
   const commit = (nextVisible: DashboardWidget[], nextHidden: DashboardWidget[]) =>
-    save.mutate({ widgets: [...nextVisible, ...nextHidden] });
+    save.mutate([...nextVisible, ...nextHidden]);
 
   const hide = (widget: DashboardWidget) =>
     commit(
@@ -47,15 +44,14 @@ export function CustomizeWidgetsScreen() {
     <View style={styles.screen}>
       <ScreenHeader title="Customize Widgets" />
       <ScrollView contentContainerStyle={styles.content} scrollEnabled={!dragging}>
-        <Text style={styles.hint}>Drag to reorder. Toggle to show or hide on your dashboard.</Text>
+        <Text style={styles.hint}>
+          {canEdit
+            ? 'Drag to reorder. Toggle to show or hide on your dashboard.'
+            : 'Your administrator manages the widgets on your dashboard.'}
+        </Text>
 
-        {isPending ? (
-          <ActivityIndicator color={colors.primary} style={styles.loader} />
-        ) : isError ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{getErrorMessage(error)}</Text>
-            <Button title="Try again" variant="secondary" onPress={() => refetch()} />
-          </View>
+        {widgets.length === 0 ? (
+          <Text style={styles.empty}>No alert types are enabled for your account.</Text>
         ) : (
           <>
             <View style={styles.section}>
@@ -63,6 +59,15 @@ export function CustomizeWidgetsScreen() {
               <View style={styles.card}>
                 {visible.length === 0 ? (
                   <Text style={styles.empty}>No widgets on your dashboard.</Text>
+                ) : !canEdit ? (
+                  visible.map((widget) => (
+                    <SettingsRow
+                      key={widget.id}
+                      title={widget.label}
+                      subtitle={alertsText(widget.openAlerts)}
+                      disabled
+                    />
+                  ))
                 ) : (
                   <SortableList
                     items={visible}
@@ -107,6 +112,7 @@ export function CustomizeWidgetsScreen() {
                     right={
                       <BrandSwitch
                         value={false}
+                        disabled={!canEdit}
                         onValueChange={() => show(widget)}
                         accessibilityLabel={`Show ${widget.label} on dashboard`}
                       />
@@ -117,7 +123,7 @@ export function CustomizeWidgetsScreen() {
             )}
 
             <Text style={styles.footer}>
-              Locked widgets are required by your facility admin and can&apos;t be hidden.
+              Saved to your account, so the web dashboard uses the same order.
             </Text>
           </>
         )}
@@ -150,7 +156,4 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 12, color: colors.textMuted },
   empty: { padding: 16, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
   footer: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
-  loader: { marginTop: 40 },
-  errorBox: { gap: 12 },
-  errorText: { fontSize: 15, color: colors.danger, textAlign: 'center' },
 });

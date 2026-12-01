@@ -7,7 +7,6 @@ export const unstable_settings = {
 };
 
 export default function TabsLayout() {
-  // Signed-in area only: refresh permissions + widget settings from the server.
   useSyncUser();
   return <AppTabs />;
 }

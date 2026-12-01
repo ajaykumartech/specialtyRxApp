@@ -15,11 +15,12 @@ export type StoredSession = {
   user: unknown;
 };
 
-/** Like SecureStore.setItemAsync, but the error names the key and the bad value's type. */
 function save(key: string, value: unknown) {
   if (typeof value !== 'string') {
     return Promise.reject(
-      new Error(`SecureStore: "${key}" must be a string, got ${value === null ? 'null' : typeof value}`),
+      new Error(
+        `SecureStore: "${key}" must be a string, got ${value === null ? 'null' : typeof value}`,
+      ),
     );
   }
   return SecureStore.setItemAsync(key, value);
@@ -49,15 +50,12 @@ export const secureStorage = {
   },
 
   async setSession(session: StoredSession) {
-    // Read fields explicitly (no parameter destructuring) and save one at a time,
-    // so a failure names exactly one key.
     await save(KEYS.accessToken, session.accessToken);
     await setOrDelete(KEYS.refreshToken, session.refreshToken);
     await setOrDelete(KEYS.expiresAt, session.expiresAt);
     await save(KEYS.user, JSON.stringify(session.user));
   },
 
-  /** Replaces only the saved user (e.g. after refreshing it from /tokeninfo). */
   setUser(user: unknown) {
     return save(KEYS.user, JSON.stringify(user));
   },
@@ -76,7 +74,6 @@ export const secureStorage = {
    * It is only read after a successful biometric prompt.
    */
   getBiometricRefreshToken: () => SecureStore.getItemAsync(KEYS.biometricRefreshToken),
-  setBiometricRefreshToken: (token: string) =>
-    save(KEYS.biometricRefreshToken, token),
+  setBiometricRefreshToken: (token: string) => save(KEYS.biometricRefreshToken, token),
   clearBiometricRefreshToken: () => SecureStore.deleteItemAsync(KEYS.biometricRefreshToken),
 };

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,18 +16,32 @@ import { getErrorMessage } from '@/api/errors';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useVisibleAlertCategories } from '@/features/auth/permissions';
 import { colors, radius } from '@/theme/colors';
 
 import { AlertCategoryGrid } from '../components/AlertCategoryGrid';
 import { DeliveryTrackingCard } from '../components/DeliveryTrackingCard';
 import { StatsCard } from '../components/StatsCard';
 import { useDashboardSummary } from '../hooks';
+import { forVisibleCategories } from '../schemas';
 
 export function DashboardScreen() {
   const [search, setSearch] = useState('');
   const [hideResolved, setHideResolved] = useState(true);
-  const { data, isPending, isError, error, refetch, isRefetching } =
-    useDashboardSummary(hideResolved);
+  const {
+    data: rawSummary,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+  } = useDashboardSummary(hideResolved);
+
+  const visible = useVisibleAlertCategories();
+  const data = useMemo(
+    () => (rawSummary ? forVisibleCategories(rawSummary, visible) : undefined),
+    [rawSummary, visible],
+  );
 
   const subtitle = data ? `${data.scopeLabel} · ${data.openAlerts} open alerts` : undefined;
 
@@ -87,7 +101,7 @@ export function DashboardScreen() {
           </Pressable>
         </View>
 
-        {isPending ? (
+        {isPending || (!isError && !data) ? (
           <ActivityIndicator style={styles.loader} color={colors.primary} />
         ) : isError ? (
           <View style={styles.errorBox}>
@@ -96,11 +110,16 @@ export function DashboardScreen() {
             </Text>
             <Button title="Try again" variant="secondary" onPress={() => refetch()} />
           </View>
-        ) : (
+        ) : data ? (
           <>
             <StatsCard stats={data.stats} />
             {data.delivery && <DeliveryTrackingCard currentStep={data.delivery.currentStep} />}
             <Text style={styles.sectionTitle}>ALERT CATEGORIES</Text>
+            {data.alertCategories.length === 0 && (
+              <Text style={styles.emptyText}>
+                No alert types are enabled for your account. Ask your administrator for access.
+              </Text>
+            )}
             <AlertCategoryGrid
               categories={data.alertCategories}
               onPressCategory={(category) =>
@@ -111,7 +130,7 @@ export function DashboardScreen() {
               }
             />
           </>
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -153,6 +172,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 8,
   },
+  emptyText: { fontSize: 15, color: colors.textSecondary },
   loader: { marginTop: 48 },
   errorBox: { gap: 12, marginTop: 24 },
   errorText: { fontSize: 15, color: colors.danger, textAlign: 'center' },

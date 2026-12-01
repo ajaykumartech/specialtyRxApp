@@ -27,8 +27,12 @@ export const ENDPOINTS = {
     resetPassword: '/resetPassword',
     /** GET -> notifications[]; type 'lockout' = login blocked (maintenance), 'lockin' = banner */
     loginNotifications: '/GetActiveNotification',
-    /** The backend has no logout route; logout is client-side (clear secure storage). */
-    logout: '/logout',
+    /**
+     * The backend has no logout route and never revokes tokens. Like the web app, logout records
+     * the event here — POST { userId, userName, actionName, ActionType: 'logout', ActionDetails: '' } —
+     * then clears the token on the device. Same route as ENDPOINTS.user.activity.
+     */
+    logout: '/activity/navigation',
   },
 
   user: {

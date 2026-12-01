@@ -18,7 +18,6 @@ export function CategoryChips({ categories, selected, onSelect }: Props) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const offsets = useRef<Record<string, number>>({});
 
-  // Keep the selected chip in view (e.g. when opened from a Dashboard tile).
   useEffect(() => {
     const x = offsets.current[selected];
     if (x != null) scrollRef.current?.scrollTo({ x: Math.max(0, x - 16), animated: true });

@@ -8,21 +8,21 @@ export const alertCategorySchema = z.object({
   id: z.string(),
   label: z.string(),
   count: z.number().int().nonnegative(),
+  newCount: z.number().int().nonnegative().default(0),
   hasUnread: z.boolean(),
 });
 
-/** The app's own dashboard shape. The API response is converted to this. */
 export const dashboardSummarySchema = z.object({
   scopeLabel: z.string(),
   openAlerts: z.number().int().nonnegative(),
   asOf: z.string().optional(),
   stats: z.object({
     newToday: z.number().int().nonnegative(),
-    /** Not provided by the real API yet: the card hides missing values. */
+    // not in the API yet
     pending: z.number().int().nonnegative().optional(),
     urgent: z.number().int().nonnegative().optional(),
   }),
-  /** Not provided by /alerts/summary: the card is hidden when missing. */
+  // not in /alerts/summary
   delivery: z
     .object({
       toteId: z.string(),
@@ -32,7 +32,6 @@ export const dashboardSummarySchema = z.object({
   alertCategories: z.array(alertCategorySchema),
 });
 
-/** Raw GET /alerts/summary response: alert counts keyed by ALERT_WIDGETS[x].countKey. */
 export const summaryResponseSchema = z.object({
   asOf: z.string().optional(),
   totals: z.record(z.string(), z.number()),
@@ -50,15 +49,33 @@ export function toDashboardSummary(res: SummaryResponse): DashboardSummary {
     openAlerts: sum(res.totals),
     asOf: res.asOf,
     stats: { newToday: sum(res.createdLast24Hours) },
-    // One tile per known alert type the API reports, in ALERT_WIDGETS order.
     alertCategories: Object.entries(ALERT_WIDGETS)
       .filter(([, widget]) => widget.countKey in res.totals)
       .map(([id, widget]) => ({
         id,
         label: widget.label,
         count: res.totals[widget.countKey] ?? 0,
+        newCount: res.createdLast24Hours[widget.countKey] ?? 0,
         hasUnread: (res.createdLast24Hours[widget.countKey] ?? 0) > 0,
       })),
+  };
+}
+
+// Filters tiles to the user's visible widgets and recalculates totals.
+export function forVisibleCategories(
+  summary: DashboardSummary,
+  visible: readonly string[],
+): DashboardSummary {
+  const byId = new Map(summary.alertCategories.map((c) => [c.id, c]));
+  const alertCategories = visible.flatMap((id) => {
+    const category = byId.get(id);
+    return category ? [category] : [];
+  });
+  return {
+    ...summary,
+    alertCategories,
+    openAlerts: alertCategories.reduce((n, c) => n + c.count, 0),
+    stats: { ...summary.stats, newToday: alertCategories.reduce((n, c) => n + c.newCount, 0) },
   };
 }
 

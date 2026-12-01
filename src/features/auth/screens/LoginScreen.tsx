@@ -77,7 +77,6 @@ export function LoginScreen() {
       try {
         const session = await login.mutateAsync(values);
         setIsFinishing(true);
-        // Only offer FaceID when the API gave us a refresh token to sign in with later.
         const enableBiometrics =
           !!session.refreshToken && (await shouldEnableBiometrics(biometrics));
         await completeSignIn(session, enableBiometrics);

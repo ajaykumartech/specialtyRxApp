@@ -7,10 +7,11 @@ export default function AppTabs() {
     <NativeTabs
       backgroundColor={colors.surface}
       tintColor={colors.primary}
-      iconColor={colors.textSecondary}
+      iconColor={colors.text}
       indicatorColor={colors.primarySoft}
+      labelVisibilityMode="labeled"
       labelStyle={{
-        color: colors.textSecondary,
+        color: colors.text,
         selected: { color: colors.primary },
       }}>
       <NativeTabs.Trigger name="slips">

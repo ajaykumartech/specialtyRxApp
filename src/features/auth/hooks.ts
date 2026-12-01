@@ -61,9 +61,11 @@ export function useForgotPassword() {
 export function useLogout() {
   return useMutation({
     mutationFn: async () => {
-      // Best-effort server logout; local sign-out must happen even if it fails.
-      await authApi.logout().catch(() => undefined);
-      await useAuthStore.getState().signOut();
+      // Read the user before signOut clears it. The backend can't revoke tokens, so this only logs
+      // the event; local sign-out must happen even if it fails.
+      const { user, signOut } = useAuthStore.getState();
+      await authApi.logout(user).catch(() => undefined);
+      await signOut();
     },
   });
 }
