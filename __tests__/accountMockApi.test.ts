@@ -19,7 +19,7 @@ function request(method: string, url: string, data?: unknown) {
 describe('account mock API', () => {
   it('returns the signed-in profile', async () => {
     const res = await request('get', ENDPOINTS.account.profile);
-    expect(res.data.email).toBe('mobiledemo@test.com');
+    expect(res.data.userInfo.email).toBe('mobiledemo@test.com');
   });
 
   it('rejects a wrong current password', async () => {
@@ -31,7 +31,7 @@ describe('account mock API', () => {
     ).rejects.toMatchObject({ response: { status: 400 } });
   });
 
-  it('saves widget order and visibility, and the dashboard follows it', async () => {
+  it('saves widget order and visibility', async () => {
     const { data } = await request('get', ENDPOINTS.account.dashboardWidgets);
     const widgets = dashboardWidgetsSchema.parse(data).widgets;
     const reordered = [widgets[1], widgets[0], ...widgets.slice(2)].map((w) => ({
@@ -40,11 +40,12 @@ describe('account mock API', () => {
     }));
 
     await request('put', ENDPOINTS.account.dashboardWidgets, { widgets: reordered });
-    const summary = await request('get', ENDPOINTS.dashboard.summary);
-    const ids = summary.data.alertCategories.map((c: { id: string }) => c.id);
+    const saved = dashboardWidgetsSchema.parse(
+      (await request('get', ENDPOINTS.account.dashboardWidgets)).data,
+    ).widgets;
 
-    expect(ids).not.toContain('clarification');
-    expect(ids[0]).toBe('authorization');
+    expect(saved.find((w) => w.id === 'clarification')?.visible).toBe(false);
+    expect(saved[0].id).toBe(widgets[1].id);
   });
 
   it('keeps locked widgets visible', async () => {

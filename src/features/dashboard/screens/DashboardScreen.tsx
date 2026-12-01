@@ -99,7 +99,7 @@ export function DashboardScreen() {
         ) : (
           <>
             <StatsCard stats={data.stats} />
-            <DeliveryTrackingCard currentStep={data.delivery.currentStep} />
+            {data.delivery && <DeliveryTrackingCard currentStep={data.delivery.currentStep} />}
             <Text style={styles.sectionTitle}>ALERT CATEGORIES</Text>
             <AlertCategoryGrid
               categories={data.alertCategories}

@@ -1,6 +1,7 @@
 import { create, isAxiosError } from 'axios';
 
 import { ENDPOINTS } from '@/api/endpoints';
+import { attachNetworkLogger } from '@/api/logger';
 import { env } from '@/config/env';
 import { mockAdapter } from '@/mocks/adapter';
 import { secureStorage } from '@/services/secureStorage';
@@ -30,3 +31,6 @@ apiClient.interceptors.response.use(undefined, async (error) => {
   }
   return Promise.reject(error);
 });
+
+// Dev only: logs every request/response to Metro, with tokens and passwords hidden.
+attachNetworkLogger(apiClient);

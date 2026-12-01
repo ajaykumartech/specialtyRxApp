@@ -2,8 +2,10 @@ import { apiClient } from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
 
 import {
+  loginResponseSchema,
   messageResponseSchema,
   sessionSchema,
+  toSession,
   type ForgotPasswordInput,
   type LoginInput,
 } from './schemas';
@@ -11,7 +13,7 @@ import {
 export const authApi = {
   async login(input: LoginInput) {
     const { data } = await apiClient.post(ENDPOINTS.auth.login, input);
-    return sessionSchema.parse(data);
+    return toSession(loginResponseSchema.parse(data));
   },
 
   async refresh(refreshToken: string) {

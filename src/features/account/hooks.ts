@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Alert } from 'react-native';
 
 import { getErrorMessage } from '@/api/errors';
@@ -22,6 +23,19 @@ export function useProfile() {
     // Show the user from the login response instantly, then refresh from the API.
     placeholderData: cachedUser ?? undefined,
   });
+}
+
+/**
+ * Refreshes the signed-in user from /tokeninfo (once per app start, and on pull-to-refresh
+ * of the profile) and saves it, so permission or widget-setting changes made on the web
+ * reach the app without logging in again.
+ */
+export function useSyncUser() {
+  const { data, isPlaceholderData } = useProfile();
+  const updateUser = useAuthStore((s) => s.updateUser);
+  useEffect(() => {
+    if (data && !isPlaceholderData) updateUser(data);
+  }, [data, isPlaceholderData, updateUser]);
 }
 
 /**

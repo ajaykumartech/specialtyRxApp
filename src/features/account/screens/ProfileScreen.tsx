@@ -4,13 +4,22 @@ import { Button } from '@/components/Button';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SettingsRow, SettingsSection } from '@/components/settings/SettingsList';
 import { useLogout } from '@/features/auth/hooks';
+import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/theme/colors';
 
 import { Avatar } from '../components/ProfileCard';
 import { useProfile } from '../hooks';
 
+/** "PharmacyUser" -> "Pharmacy User", "SysAdmin" -> "Sys Admin". */
+function humanize(value: string) {
+  return value.replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
 export function ProfileScreen() {
-  const { data: user, refetch, isRefetching } = useProfile();
+  const { data, refetch, isRefetching } = useProfile();
+  // If the live refresh fails, keep showing the user saved at login instead of a blank page.
+  const cachedUser = useAuthStore((s) => s.user);
+  const user = data ?? cachedUser;
   const logout = useLogout();
 
   return (
@@ -40,6 +49,10 @@ export function ProfileScreen() {
             </SettingsSection>
 
             <SettingsSection title="ROLE">
+              {user.roles.length > 0 && (
+                <SettingsRow caption="Role" title={user.roles.map(humanize).join(' • ')} />
+              )}
+              {!!user.userType && <SettingsRow caption="User type" title={humanize(user.userType)} />}
               {!!user.title && <SettingsRow caption="Title" title={user.title} />}
               <SettingsRow
                 caption="Assigned facilities"

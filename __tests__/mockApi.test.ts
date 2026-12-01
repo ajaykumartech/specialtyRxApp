@@ -2,8 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 import type { InternalAxiosRequestConfig } from 'axios';
 
 import { ENDPOINTS } from '@/api/endpoints';
-import { sessionSchema } from '@/features/auth/schemas';
-import { dashboardSummarySchema } from '@/features/dashboard/schemas';
+import { isExpired, loginResponseSchema, toSession } from '@/features/auth/schemas';
+import { summaryResponseSchema, toDashboardSummary } from '@/features/dashboard/schemas';
 import { mockAdapter } from '@/mocks/adapter';
 
 function request(method: string, url: string, data?: unknown, token?: string) {
@@ -21,7 +21,7 @@ describe('mock API', () => {
       email: 'mobiledemo@test.com',
       password: 'Password1!',
     });
-    expect(sessionSchema.safeParse(res.data).success).toBe(true);
+    expect(loginResponseSchema.safeParse(res.data).success).toBe(true);
   });
 
   it('rejects a wrong password with 401', async () => {
@@ -42,9 +42,9 @@ describe('mock API', () => {
       'get',
       ENDPOINTS.dashboard.summary,
       undefined,
-      login.data.accessToken,
+      login.data.token,
     );
-    expect(dashboardSummarySchema.safeParse(res.data).success).toBe(true);
+    expect(summaryResponseSchema.safeParse(res.data).success).toBe(true);
   });
 
   it('returns 401 for the dashboard without a token', async () => {
@@ -58,5 +58,57 @@ describe('mock API', () => {
       refreshToken: 'mock-refresh.usr_001',
     });
     expect(res.data.user.email).toBe('mobiledemo@test.com');
+  });
+
+  it('converts the real API login response into a session', () => {
+    const session = toSession(
+      loginResponseSchema.parse({
+        enviroment: 'DEV',
+        expiration: '2026-12-01T05:15:16.0000000Z',
+        roles: [],
+        token: 'jwt',
+        userInfo: {
+          userId: 'eb69f4cd',
+          displayName: 'Test User',
+          email: 'test@example.com',
+          phone: '',
+          userTitle: '',
+          userRole: ['SysAdmin'],
+          userType: 'PharmacyUser',
+          betaUser: false,
+        },
+      }),
+    );
+    expect(session).toMatchObject({
+      accessToken: 'jwt',
+      refreshToken: undefined,
+      user: { id: 'eb69f4cd', fullName: 'Test User', phone: undefined, roles: ['SysAdmin'] },
+    });
+  });
+
+  it('parses the API expiry format (7 fractional digits)', () => {
+    const now = Date.parse('2026-12-01T05:00:00Z');
+    expect(isExpired('2026-12-01T05:15:16.0000000Z', now)).toBe(false);
+    expect(isExpired('2026-12-01T04:15:16.0000000Z', now)).toBe(true);
+    expect(isExpired(undefined, now)).toBe(false);
+  });
+
+  it('converts the real /alerts/summary response into dashboard tiles', () => {
+    const summary = toDashboardSummary(
+      summaryResponseSchema.parse({
+        asOf: '2026-12-01T08:43:39.8338058Z',
+        totals: { highCost: 3, priorAuth: 2, openBatch: 0, specialtyMedOrNotAvailable: 1, unknownNew: 5 },
+        createdLast24Hours: { highCost: 1 },
+      }),
+    );
+    expect(summary.openAlerts).toBe(11);
+    expect(summary.stats).toEqual({ newToday: 1 });
+    expect(summary.delivery).toBeUndefined();
+    expect(summary.alertCategories).toEqual([
+      { id: 'highCost', label: 'High Cost', count: 3, hasUnread: true },
+      { id: 'clarifications', label: 'Clarifications', count: 0, hasUnread: false },
+      { id: 'priorAuth', label: 'Prior Auth', count: 2, hasUnread: false },
+      { id: 'unavailableMedicationAlerts', label: 'Specialty Med / Not Available', count: 1, hasUnread: false },
+    ]);
   });
 });

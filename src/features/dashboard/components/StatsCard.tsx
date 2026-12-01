@@ -9,7 +9,7 @@ export function StatsCard({ stats }: { stats: DashboardSummary['stats'] }) {
     { label: 'New today', value: stats.newToday },
     { label: 'Pending', value: stats.pending },
     { label: 'Urgent', value: stats.urgent },
-  ];
+  ].filter((item): item is { label: string; value: number } => item.value !== undefined);
   return (
     <View style={styles.card}>
       {items.map((item) => (

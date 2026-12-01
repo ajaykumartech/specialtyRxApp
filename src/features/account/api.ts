@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
-import { userSchema } from '@/features/auth/schemas';
+import { toUser, tokenInfoResponseSchema } from '@/features/auth/schemas';
 
 import {
   appInfoSchema,
@@ -12,7 +12,8 @@ import {
 export const accountApi = {
   async getProfile() {
     const { data } = await apiClient.get(ENDPOINTS.account.profile);
-    return userSchema.parse(data);
+    const res = tokenInfoResponseSchema.parse(data);
+    return toUser(res.userInfo, res.roles);
   },
 
   async changePassword(input: { currentPassword: string; newPassword: string }) {

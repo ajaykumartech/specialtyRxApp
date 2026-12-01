@@ -45,7 +45,7 @@ export function useBiometricLogin() {
         }
         throw error;
       }
-      await secureStorage.setBiometricRefreshToken(session.refreshToken);
+      if (session.refreshToken) await secureStorage.setBiometricRefreshToken(session.refreshToken);
       return session;
     },
     onSuccess: (session) => useAuthStore.getState().signIn(session),
@@ -69,7 +69,7 @@ export function useLogout() {
 }
 
 export async function completeSignIn(session: Session, enableBiometrics: boolean) {
-  if (enableBiometrics) {
+  if (enableBiometrics && session.refreshToken) {
     await secureStorage.setBiometricRefreshToken(session.refreshToken);
   }
   await useAuthStore.getState().signIn(session);

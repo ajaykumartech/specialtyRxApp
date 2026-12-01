@@ -19,6 +19,20 @@ const CATEGORY_ICONS: Record<string, IconName> = {
   therapeutic_interchange: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
   pump_pickup: { ios: 'cross.vial.fill', android: 'vaccines' },
   alf_new_script: { ios: 'doc.badge.plus', android: 'note_add' },
+  // Real API category ids (ALERT_WIDGETS keys)
+  highCost: { ios: 'dollarsign.circle.fill', android: 'paid' },
+  highcostalerts: { ios: 'dollarsign.circle', android: 'request_quote' },
+  clarifications: { ios: 'text.bubble.fill', android: 'chat' },
+  nonCovered: { ios: 'nosign', android: 'block' },
+  priorAuth: { ios: 'doc.text.fill', android: 'description' },
+  therapeuticInt: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
+  admissionMeds: { ios: 'waveform.path.ecg', android: 'monitor_heart' },
+  refillTooSoon: { ios: 'clock.arrow.circlepath', android: 'history' },
+  pumpPickup: { ios: 'cross.vial.fill', android: 'vaccines' },
+  narcoticsRefill: { ios: 'pills.fill', android: 'medication' },
+  alfNewScript: { ios: 'doc.badge.plus', android: 'note_add' },
+  alfCostResponse: { ios: 'xmark.seal.fill', android: 'cancel' },
+  unavailableMedicationAlerts: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
 };
 const FALLBACK_ICON: IconName = {
   ios: 'exclamationmark.circle.fill',

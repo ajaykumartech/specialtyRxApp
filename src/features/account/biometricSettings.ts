@@ -43,7 +43,8 @@ export const useBiometricSettings = create<BiometricSettingsState>((set, get) =>
       return true;
     }
     const session = await secureStorage.getSession();
-    if (!session) return false;
+    // No refresh token (real API does not issue one yet): FaceID sign-in cannot work.
+    if (!session?.refreshToken) return false;
     const ok = await authenticateWithBiometrics(`Turn on ${label} sign-in`);
     if (!ok) return false;
     await secureStorage.setBiometricRefreshToken(session.refreshToken);

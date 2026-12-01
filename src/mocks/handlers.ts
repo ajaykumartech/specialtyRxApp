@@ -2,7 +2,7 @@
  * Maps each ENDPOINTS path to a mock response built from ./data.
  * To mock a new endpoint: add the path to src/api/endpoints.ts, the data to ./data.ts, and a handler here.
  */
-import { ENDPOINTS } from '@/api/endpoints';
+import { ALERT_WIDGETS, ENDPOINTS } from '@/api/endpoints';
 
 import {
   mockAccounts,
@@ -11,6 +11,7 @@ import {
   mockDashboardSummary,
   mockDashboardWidgets,
   mockNotificationPreferences,
+  mockAlertRows,
 } from './data';
 
 export type MockRequest = {
@@ -76,7 +77,28 @@ export const mockHandlers: Record<string, Handler> = {
       (a) => a.user.email.toLowerCase() === email && a.password === body.password,
     );
     if (!account) return { status: 401, data: { message: 'Invalid email or password.' } };
-    return { status: 200, data: issueSession(account.user.id) };
+    // Same shape as the real Specialty365 /auth/login response (see loginResponseSchema).
+    const { user } = account;
+    return {
+      status: 200,
+      data: {
+        token: `mock-access.${user.id}.${Date.now()}`,
+        refreshToken: `${MOCK_REFRESH_PREFIX}${user.id}`, // real API does not send this yet
+        expiration: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        enviroment: 'DEV',
+        userInfo: {
+          userId: user.id,
+          displayName: user.fullName,
+          email: user.email,
+          phone: user.phone ?? '',
+          userTitle: user.title ?? '',
+          userRole: user.roles,
+          userType: user.userType,
+          userSettings: user.settings,
+        },
+        roles: mockRoles(user),
+      },
+    };
   },
 
   [`POST ${ENDPOINTS.auth.refresh}`]: ({ body }) => {
@@ -99,30 +121,27 @@ export const mockHandlers: Record<string, Handler> = {
   // ---------- dashboard ----------
   [`GET ${ENDPOINTS.dashboard.summary}`]: withAuth(() => ({
     status: 200,
-    data: {
-      ...mockDashboardSummary,
-      alertCategories: mockDashboardWidgets
-        .filter((w) => w.visible)
-        .flatMap((w) => {
-          const type = alertType(w.id);
-          return type
-            ? [
-                {
-                  id: type.id,
-                  label: type.shortLabel,
-                  count: type.openAlerts,
-                  hasUnread: type.openAlerts > 0,
-                },
-              ]
-            : [];
-        }),
-    },
+    data: mockDashboardSummary,
   })),
 
   // ---------- account ----------
-  [`GET ${ENDPOINTS.account.profile}`]: withAuth((_, account) => ({
+  // Same shape as the real GET /tokeninfo.
+  [`GET ${ENDPOINTS.account.profile}`]: withAuth((_, { user }) => ({
     status: 200,
-    data: account.user,
+    data: {
+      userInfo: {
+        userId: user.id,
+        displayName: user.fullName,
+        email: user.email,
+        phone: user.phone ?? '',
+        userTitle: user.title ?? '',
+        userRole: user.roles,
+        userType: user.userType,
+        userSettings: user.settings,
+      },
+      roles: mockRoles(user),
+      entitiesAndRoles: [],
+    },
   })),
 
   [`PUT ${ENDPOINTS.account.changePassword}`]: withAuth(({ body }, account) => {
@@ -161,4 +180,45 @@ export const mockHandlers: Record<string, Handler> = {
 
   // ---------- app ----------
   [`GET ${ENDPOINTS.app.info}`]: () => ({ status: 200, data: mockAppInfo }),
+
+  // ---------- alert lists: GET /<widget path>?searchValue&page ----------
+  ...Object.fromEntries(
+    Object.entries(ALERT_WIDGETS).map(([category, widget]) => [
+      `GET ${widget.path}`,
+      withAuth(({ query }) => alertListResponse(category, query)),
+    ]),
+  ),
 };
+
+/** The API's `roles` array: one role whose permissions map is true for every granted name. */
+function mockRoles(user: (typeof mockAccounts)[number]['user']) {
+  return [
+    {
+      id: 'mock-role',
+      name: user.roles[0] ?? 'User',
+      permissions: Object.fromEntries(user.permissions.map((p) => [p, true])),
+    },
+  ];
+}
+
+const MOCK_ALERTS_PER_CATEGORY = 45;
+const MOCK_PAGE_SIZE = 20;
+
+function alertListResponse(category: string, query: Record<string, unknown>): MockResult {
+  const search = String(query.searchValue ?? '').trim().toLowerCase();
+  const page = Math.max(1, Number(query.page) || 1);
+  const rows = mockAlertRows(category, MOCK_ALERTS_PER_CATEGORY).filter(
+    (row) =>
+      !search ||
+      [row.patName, row.drugLabelName, row.facName, String(row.rxNo)].some((v) =>
+        v.toLowerCase().includes(search),
+      ),
+  );
+  return {
+    status: 200,
+    data: {
+      results: rows.slice((page - 1) * MOCK_PAGE_SIZE, page * MOCK_PAGE_SIZE),
+      totalCount: rows.length,
+    },
+  };
+}

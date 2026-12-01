@@ -1,5 +1,1 @@
-import { ComingSoon } from '@/components/ComingSoon';
-
-export default function Screen() {
-  return <ComingSoon title="Alerts" />;
-}
+export { AlertListScreen as default } from '@/features/alerts/screens/AlertListScreen';
