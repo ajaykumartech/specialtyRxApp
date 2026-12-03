@@ -89,8 +89,12 @@ function AlertList({
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  // TODO W-04: open the alert detail screen.
-  const onPressItem = undefined as ((item: AlertItem) => void) | undefined;
+  const onPressItem = useCallback((item: AlertItem) => {
+    router.push({
+      pathname: '/alerts/[id]',
+      params: { id: item.id, category: item.category, ref: item.detailId },
+    });
+  }, []);
 
   const label = ALERT_WIDGETS[category].label;
   const subtitle = isPending

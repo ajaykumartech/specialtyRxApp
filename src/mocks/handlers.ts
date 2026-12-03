@@ -88,11 +88,16 @@ export const mockHandlers: Record<string, Handler> = {
     return { status: 200, data: session };
   },
 
-  [`POST ${ENDPOINTS.auth.forgotPassword}`]: () => ({
-    // Always succeeds so the API never reveals whether an email has an account.
-    status: 200,
-    data: { message: 'If an account exists for this email, a reset link is on its way.' },
-  }),
+  [`POST ${ENDPOINTS.auth.forgotPassword}`]: ({ body }) => {
+    const email = String(body.email ?? '')
+      .trim()
+      .toLowerCase();
+    const exists = mockAccounts.some((a) => a.user.email.toLowerCase() === email);
+    if (!exists) {
+      return { status: 400, data: { status: 'Error', message: `Email: ${email} not found` } };
+    }
+    return { status: 200, data: { status: 'Success', message: 'Reset link sent.' } };
+  },
 
   [`POST ${ENDPOINTS.auth.logout}`]: () => ({ status: 204, data: null }),
 
@@ -121,11 +126,8 @@ export const mockHandlers: Record<string, Handler> = {
     },
   })),
 
-  [`PUT ${ENDPOINTS.account.changePassword}`]: withAuth(({ body }, account) => {
-    if (body.currentPassword !== account.password) {
-      return { status: 400, data: { message: 'Your current password is incorrect.' } };
-    }
-    account.password = String(body.newPassword);
+  [`POST ${ENDPOINTS.account.changePassword}`]: withAuth(({ body }, account) => {
+    if (body.password) account.password = String(body.password);
     return { status: 200, data: { message: 'Password updated.' } };
   }),
 
@@ -145,6 +147,21 @@ export const mockHandlers: Record<string, Handler> = {
       withAuth(({ query }) => alertListResponse(category, query)),
     ]),
   ),
+
+  [`GET ${ENDPOINTS.alerts.detail}`]: withAuth(({ params }) => {
+    const entry = Object.entries(ALERT_WIDGETS).find(([, w]) => w.detailType === params.type);
+    if (!entry) return { status: 404, data: { message: 'Unknown alert type.' } };
+    const [category, widget] = entry;
+    const idField = ('idField' in widget ? widget.idField : undefined) ?? 'rxNo';
+    const row = mockAlertRows(category, MOCK_ALERTS_PER_CATEGORY).find(
+      (r) => String(r[idField as keyof typeof r]) === params.alertId,
+    );
+    if (!row) return { status: 404, data: { message: 'Alert not found.' } };
+    return {
+      status: 200,
+      data: { ...row, pharmName: 'Mock Pharmacy', alertReason: 'Mock reason' },
+    };
+  }),
 };
 
 function mockRoles(user: (typeof mockAccounts)[number]['user']) {

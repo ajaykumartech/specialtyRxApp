@@ -129,7 +129,13 @@ export function useUpdateDashboardWidgets() {
 }
 
 export function useChangePassword() {
-  return useMutation({ mutationFn: accountApi.changePassword });
+  return useMutation({
+    mutationFn: (input: { currentPassword: string; newPassword: string }) => {
+      const email = useAuthStore.getState().user?.email;
+      if (!email) throw new Error('You are signed out. Sign in again to change your password.');
+      return accountApi.changePassword({ ...input, email });
+    },
+  });
 }
 
 export function useAppInfo() {

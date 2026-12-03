@@ -34,6 +34,8 @@ export type AlertListResponse = z.infer<typeof alertListResponseSchema>;
 
 export type AlertItem = {
   id: string;
+  /** id the detail route expects: the web uses admissionMedsGroupID, else rxNo */
+  detailId?: string;
   category: AlertCategoryId;
   patientName: string;
   drugName?: string;
@@ -62,6 +64,7 @@ export function toAlertItem(raw: ApiAlert, category: AlertCategoryId, index: num
   const roomBed = [raw.room, raw.bed].filter(Boolean).join('-');
   return {
     id: String(id),
+    detailId: detailIdFor(raw, category),
     category,
     patientName: raw.patName?.trim() || 'Unknown patient',
     drugName: raw.drugLabelName?.trim() || undefined,
@@ -75,6 +78,12 @@ export function toAlertItem(raw: ApiAlert, category: AlertCategoryId, index: num
     isUnread: raw.readByFaci == null || raw.readByFaci === false,
     raw,
   };
+}
+
+function detailIdFor(raw: ApiAlert, category: AlertCategoryId) {
+  const widget = ALERT_WIDGETS[category];
+  const value = 'idField' in widget && widget.idField ? raw[widget.idField] : raw.rxNo;
+  return value == null || value === '' ? undefined : String(value);
 }
 
 export function toAlertPage(
@@ -104,4 +113,56 @@ export function nextPageParam(pages: AlertPage[]): number | undefined {
   if (!last || last.items.length === 0) return undefined;
   if (last.totalPages != null && last.page >= last.totalPages) return undefined;
   return last.nextPage;
+}
+
+// The detail body isn't confirmed yet: accept the record itself, an array, or a wrapper object
+function pickRecord(data: unknown, listKey: string): unknown {
+  if (Array.isArray(data)) return data[0];
+  if (!data || typeof data !== 'object') return undefined;
+  const obj = data as Record<string, unknown>;
+  for (const key of ['result', 'results', 'data', listKey]) {
+    const value = obj[key];
+    if (Array.isArray(value)) return value[0];
+    if (value && typeof value === 'object') return value;
+  }
+  return obj;
+}
+
+export function toAlertDetail(data: unknown, category: AlertCategoryId, id: string): AlertItem {
+  const parsed = apiAlertSchema.safeParse(pickRecord(data, ALERT_WIDGETS[category].listKey));
+  if (!parsed.success) throw new Error('Unexpected alert detail response');
+  return { ...toAlertItem(parsed.data, category, 0), id };
+}
+
+// fields already shown in the summary card
+const SUMMARY_FIELDS = new Set([
+  'patName',
+  'drugLabelName',
+  'facName',
+  'facID',
+  'rxNo',
+  'room',
+  'bed',
+  'ttlPrice',
+  'sig',
+  'alertCreatedOn',
+  'readByFaci',
+]);
+
+export type DetailField = { key: string; label: string; value: string };
+
+export function extraFields(raw: ApiAlert): DetailField[] {
+  return Object.entries(raw).flatMap(([key, value]) => {
+    if (key.startsWith('_') || SUMMARY_FIELDS.has(key)) return [];
+    if (value == null || value === '' || typeof value === 'object') return [];
+    return [{ key, label: labelFor(key), value: String(value).trim() }];
+  });
+}
+
+function labelFor(key: string) {
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

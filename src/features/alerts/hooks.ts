@@ -1,15 +1,54 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { AlertCategoryId } from '@/api/endpoints';
 
 import { FIRST_PAGE, alertsApi } from './api';
-import { nextPageParam, type AlertItem } from './schemas';
+import { nextPageParam, type AlertItem, type AlertPage } from './schemas';
 
 export const alertKeys = {
   list: (category: AlertCategoryId, search: string) =>
     ['alerts', 'list', category, search] as const,
+  detail: (category: AlertCategoryId, id: string) => ['alerts', 'detail', category, id] as const,
 };
+
+// show the row from the list right away while the full record loads
+function findInLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+  category: AlertCategoryId,
+  id: string,
+) {
+  const lists = queryClient.getQueriesData<InfiniteData<AlertPage>>({
+    queryKey: ['alerts', 'list', category],
+  });
+  for (const [, data] of lists) {
+    for (const page of data?.pages ?? []) {
+      const item = page.items.find((i) => i.id === id);
+      if (item) return item;
+    }
+  }
+  return undefined;
+}
+
+export function useAlertDetail(category: AlertCategoryId, id: string, ref?: string) {
+  const queryClient = useQueryClient();
+  // kept outside the query so it still shows if the detail call fails
+  const [fromList] = useState(() => findInLists(queryClient, category, id));
+  const detailId = ref ?? fromList?.detailId;
+  const query = useQuery({
+    queryKey: alertKeys.detail(category, id),
+    queryFn: () => alertsApi.getDetail({ category, id, detailId: detailId! }),
+    enabled: !!detailId,
+    retry: (count, error) => !(isAxiosError(error) && error.response?.status === 404) && count < 1,
+  });
+  return { ...query, item: query.data ?? fromList, isFullRecord: !!query.data };
+}
 
 export function useAlertList(category: AlertCategoryId, search: string) {
   const query = useInfiniteQuery({

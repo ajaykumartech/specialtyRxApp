@@ -3,7 +3,7 @@ import { ENDPOINTS } from '@/api/endpoints';
 
 import {
   loginResponseSchema,
-  messageResponseSchema,
+  forgotPasswordResponseSchema,
   sessionSchema,
   toSession,
   type ForgotPasswordInput,
@@ -26,7 +26,9 @@ export const authApi = {
 
   async forgotPassword(input: ForgotPasswordInput) {
     const { data } = await apiClient.post(ENDPOINTS.auth.forgotPassword, input);
-    return messageResponseSchema.parse(data);
+    return forgotPasswordResponseSchema.parse(
+      typeof data === 'string' ? { message: data } : (data ?? {}),
+    );
   },
 
   /**

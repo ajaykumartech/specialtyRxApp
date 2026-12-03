@@ -104,7 +104,11 @@ export function isExpired(expiresAt: string | undefined, now = Date.now()) {
   return Number.isFinite(time) && time <= now;
 }
 
-export const messageResponseSchema = z.object({ message: z.string() });
+// Errors come back as 400 { status: 'Error', message }; the success body isn't confirmed yet
+export const forgotPasswordResponseSchema = z.looseObject({
+  status: z.string().nullish(),
+  message: z.string().nullish(),
+});
 
 export const loginSchema = z.object({
   email: z.email('Enter a valid email address'),

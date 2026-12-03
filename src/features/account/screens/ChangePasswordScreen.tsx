@@ -21,6 +21,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { TextField } from '@/components/TextField';
 import { colors } from '@/theme/colors';
 
+import { WrongPasswordError } from '../api';
 import { useChangePassword } from '../hooks';
 import { changePasswordSchema, PASSWORD_RULES, type ChangePasswordInput } from '../schemas';
 
@@ -46,7 +47,10 @@ export function ChangePasswordScreen() {
             Alert.alert('Password updated', 'Use your new password next time you sign in.', [
               { text: 'OK', onPress: () => router.back() },
             ]),
-          onError: (error) => setServerError(getErrorMessage(error)),
+          onError: (error) =>
+            setServerError(
+              error instanceof WrongPasswordError ? error.message : getErrorMessage(error),
+            ),
         },
       );
     })();

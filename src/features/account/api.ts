@@ -1,8 +1,12 @@
+import { isAxiosError } from 'axios';
+
 import { apiClient } from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
 import { toUser, tokenInfoResponseSchema } from '@/features/auth/schemas';
 
 import { appInfoSchema } from './schemas';
+
+export class WrongPasswordError extends Error {}
 
 export const accountApi = {
   async getProfile() {
@@ -11,8 +15,23 @@ export const accountApi = {
     return toUser(res.userInfo, res.roles);
   },
 
-  async changePassword(input: { currentPassword: string; newPassword: string }) {
-    await apiClient.put(ENDPOINTS.account.changePassword, input);
+  // /edituserinfo doesn't check the current password, so confirm it with /login first
+  async changePassword(input: { email: string; currentPassword: string; newPassword: string }) {
+    try {
+      await apiClient.post(ENDPOINTS.auth.login, {
+        email: input.email,
+        password: input.currentPassword,
+      });
+    } catch (error) {
+      if (isAxiosError(error) && error.response && error.response.status < 500) {
+        throw new WrongPasswordError('Your current password is incorrect.');
+      }
+      throw error;
+    }
+    await apiClient.post(ENDPOINTS.account.changePassword, {
+      email: input.email,
+      password: input.newPassword,
+    });
   },
 
   async saveUserSettings(payload: {

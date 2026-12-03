@@ -57,8 +57,7 @@ export function ForgotPasswordScreen() {
                   Check your email
                 </Text>
                 <Text style={styles.subtitle}>
-                  If an account exists for {getValues('email')}, we&apos;ve sent a secure reset
-                  link.
+                  We&apos;ve sent a secure reset link to {getValues('email')}.
                 </Text>
               </View>
               <Button title="Back to sign-in" onPress={backToSignIn} />

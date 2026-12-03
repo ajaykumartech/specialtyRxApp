@@ -30,3 +30,8 @@ export function formatCount(value: number) {
     return `${(value / 1000).toFixed(value < 10_000 ? 1 : 0).replace(/\.0$/, '')}K`;
   return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
 }
+
+export function formatFieldValue(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return formatAlertDate(value) ?? value;
+  return value;
+}
