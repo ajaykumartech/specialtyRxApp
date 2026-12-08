@@ -8,19 +8,9 @@ import type { AlertCategory } from '../schemas';
 const COLUMNS = 3;
 
 const CATEGORY_ICONS: Record<string, IconName> = {
-  authorization: { ios: 'checkmark.shield.fill', android: 'verified_user' },
-  clarification: { ios: 'text.bubble.fill', android: 'chat' },
-  non_covered: { ios: 'nosign', android: 'block' },
-  prior_auth: { ios: 'doc.text.fill', android: 'description' },
-  high_cost: { ios: 'dollarsign.circle.fill', android: 'paid' },
-  admission_review: { ios: 'waveform.path.ecg', android: 'monitor_heart' },
-  refill_too_soon: { ios: 'clock.arrow.circlepath', android: 'history' },
-  narcotics_refill: { ios: 'pills.fill', android: 'medication' },
-  therapeutic_interchange: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
-  pump_pickup: { ios: 'cross.vial.fill', android: 'vaccines' },
-  alf_new_script: { ios: 'doc.badge.plus', android: 'note_add' },
-  highCost: { ios: 'dollarsign.circle.fill', android: 'paid' },
-  highcostalerts: { ios: 'dollarsign.circle', android: 'request_quote' },
+  // highCost is the web app's "Authorization" widget
+  highCost: { ios: 'checkmark.shield.fill', android: 'verified_user' },
+  highcostalerts: { ios: 'dollarsign.circle.fill', android: 'paid' },
   clarifications: { ios: 'text.bubble.fill', android: 'chat' },
   nonCovered: { ios: 'nosign', android: 'block' },
   priorAuth: { ios: 'doc.text.fill', android: 'description' },

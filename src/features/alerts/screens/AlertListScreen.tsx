@@ -18,6 +18,7 @@ import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useVisibleAlertCategories } from '@/features/auth/permissions';
 import { useDashboardSummary } from '@/features/dashboard/hooks';
+import { useAppliedFacilityFilter, useFacilityScopeLabel } from '@/features/facilities/hooks';
 import { colors, radius } from '@/theme/colors';
 
 import { AlertListItem } from '../components/AlertListItem';
@@ -26,7 +27,7 @@ import { useAlertList, useDebouncedValue } from '../hooks';
 import type { AlertItem } from '../schemas';
 
 export function AlertListScreen() {
-  const params = useLocalSearchParams<{ category?: string }>();
+  const params = useLocalSearchParams<{ category?: string; search?: string }>();
   const visible = useVisibleAlertCategories();
   const requested = visible.find((id) => id === params.category);
   // fall back to the first allowed category
@@ -44,17 +45,28 @@ export function AlertListScreen() {
       </View>
     );
   }
-  return <AlertList category={category} visible={visible} />;
+  // keyed on the search so a new search from the dashboard replaces the old one
+  return (
+    <AlertList
+      key={params.search ?? ''}
+      category={category}
+      visible={visible}
+      initialSearch={params.search}
+    />
+  );
 }
 
 function AlertList({
   category,
   visible,
+  initialSearch,
 }: {
   category: AlertCategoryId;
   visible: AlertCategoryId[];
+  /** Search carried over from the dashboard. */
+  initialSearch?: string;
 }) {
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(initialSearch ?? '');
   const debounced = useDebouncedValue(searchText.trim(), 400);
   const search = debounced.length >= 2 ? debounced : '';
 
@@ -96,10 +108,14 @@ function AlertList({
     });
   }, []);
 
+  const { selectedIds } = useAppliedFacilityFilter();
+  const scopeLabel = useFacilityScopeLabel();
   const label = ALERT_WIDGETS[category].label;
-  const subtitle = isPending
+  const count = isPending
     ? label
     : `${label} · ${total ?? items.length}${total == null && hasNextPage ? '+' : ''} alerts`;
+  // Show the facility scope only when a filter is applied.
+  const subtitle = selectedIds.length > 0 ? `${count} · ${scopeLabel}` : count;
 
   return (
     <View style={styles.screen}>

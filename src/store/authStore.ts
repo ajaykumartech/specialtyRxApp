@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { isExpired, userSchema, type Session, type User } from '@/features/auth/schemas';
+import { useFacilityFilter } from '@/features/facilities/store';
 import { secureStorage } from '@/services/secureStorage';
 
 type AuthState = {
@@ -49,6 +50,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   async signOut() {
     await secureStorage.clearSession();
+    // Like the web app: the next user starts without a facility filter.
+    await useFacilityFilter.getState().reset();
     set({ user: null, isAuthenticated: false });
   },
 }));

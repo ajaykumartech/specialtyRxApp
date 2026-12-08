@@ -91,11 +91,29 @@ const FAKE_DRUGS = [
   'ELIQUIS 5MG TAB',
   'XARELTO 20MG TAB',
 ];
-const FAKE_FACILITIES = [
-  { facID: 'TESTA', facName: 'NJ - TEST FACILITY A' },
+/** Facility list for the facility filter (web: GET /facilities). Names follow "ST - NAME". */
+export const mockFacilities = [
+  { facID: 'ADNH', facName: 'AL - ADAMS NURSING HOME' },
+  { facID: 'FRHOPE', facName: 'AL - ALTERA HEALTH & REHAB' },
   { facID: 'BEACH', facName: 'FL - BEACHSIDE REHAB' },
+  { facID: 'PALMS', facName: 'FL - PALMS CARE CENTER' },
+  { facID: 'SUNC', facName: 'FL - SUNCOAST SENIOR LIVING' },
+  { facID: 'PEACH', facName: 'GA - PEACHTREE HEALTH' },
+  { facID: 'TESTA', facName: 'NJ - TEST FACILITY A' },
+  { facID: 'SHORE', facName: 'NJ - SHORELINE NURSING' },
   { facID: 'ARTMICK', facName: 'NY - ART MICK CARE CENTER' },
+  { facID: 'HUDSON', facName: 'NY - HUDSON VALLEY REHAB' },
+  { facID: 'LIBERTY', facName: 'PA - LIBERTY ASSISTED LIVING' },
+  { facID: 'LONESTAR', facName: 'TX - LONE STAR CARE' },
 ];
+
+/** Saved facility filters (web: /facilityfilters). Mutated by the mock POST/DELETE handlers. */
+export const mockSavedFilters: { id: number; name: string; facilityIds: string[] }[] = [
+  { id: 1, name: 'Florida', facilityIds: ['BEACH', 'PALMS', 'SUNC'] },
+  { id: 2, name: 'Northeast Region', facilityIds: ['TESTA', 'SHORE', 'ARTMICK', 'HUDSON'] },
+];
+
+const FAKE_FACILITIES = mockFacilities;
 
 export function mockAlertRows(category: string, count: number) {
   return Array.from({ length: count }, (_, i) => {

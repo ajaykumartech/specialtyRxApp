@@ -8,13 +8,15 @@ import { isAxiosError } from 'axios';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { AlertCategoryId } from '@/api/endpoints';
+import { useAppliedFacilityFilter } from '@/features/facilities/hooks';
+import { facilityFilterKey, type FacilityFilter } from '@/features/facilities/store';
 
 import { FIRST_PAGE, alertsApi } from './api';
 import { nextPageParam, type AlertItem, type AlertPage } from './schemas';
 
 export const alertKeys = {
-  list: (category: AlertCategoryId, search: string) =>
-    ['alerts', 'list', category, search] as const,
+  list: (category: AlertCategoryId, search: string, filter: FacilityFilter) =>
+    ['alerts', 'list', category, search, facilityFilterKey(filter)] as const,
   detail: (category: AlertCategoryId, id: string) => ['alerts', 'detail', category, id] as const,
 };
 
@@ -51,9 +53,10 @@ export function useAlertDetail(category: AlertCategoryId, id: string, ref?: stri
 }
 
 export function useAlertList(category: AlertCategoryId, search: string) {
+  const filter = useAppliedFacilityFilter();
   const query = useInfiniteQuery({
-    queryKey: alertKeys.list(category, search),
-    queryFn: ({ pageParam }) => alertsApi.getList({ category, page: pageParam, search }),
+    queryKey: alertKeys.list(category, search, filter),
+    queryFn: ({ pageParam }) => alertsApi.getList({ category, page: pageParam, search, filter }),
     initialPageParam: FIRST_PAGE,
     getNextPageParam: (_last, pages) => nextPageParam(pages),
   });

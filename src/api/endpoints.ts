@@ -191,6 +191,7 @@ export const HUB_EVENTS = {
 } as const;
 
 type AlertWidget = {
+  /** Display name: the web app's `sidebarName` (its dashboard tiles show the same text). */
   label: string;
   /** Role capability required to see the widget: true in any `roles[].permissions` from /login or /tokeninfo. */
   viewPermission: string;
@@ -216,7 +217,7 @@ type AlertWidget = {
 /** One entry per dashboard alert category, keyed by the category id the web app uses. */
 export const ALERT_WIDGETS = {
   highCost: {
-    label: 'High Cost',
+    label: 'Authorization',
     viewPermission: 'canViewHighCost',
     path: '/highCost',
     listKey: 'highCostList',
@@ -225,7 +226,7 @@ export const ALERT_WIDGETS = {
     detailType: 'highcost',
   },
   highcostalerts: {
-    label: 'High Cost Alerts',
+    label: 'High Cost Alert',
     viewPermission: 'canViewHighCostAlerts',
     path: '/highcostalerts',
     listKey: 'highCostAlertsListFlat',
@@ -243,7 +244,7 @@ export const ALERT_WIDGETS = {
     detailType: 'openbatch',
   },
   nonCovered: {
-    label: 'Non Covered',
+    label: 'Non-Covered',
     viewPermission: 'canViewNonCovered',
     path: '/nonCovered',
     listKey: 'nonCoveredList',
@@ -261,7 +262,7 @@ export const ALERT_WIDGETS = {
     detailType: 'priorauth',
   },
   therapeuticInt: {
-    label: 'Therapeutic Interchange',
+    label: 'Therapeutic Int',
     viewPermission: 'canViewTherapeuticInterchange',
     path: '/therapeuticint',
     listKey: 'therapeuticInterchangeList',
@@ -307,7 +308,7 @@ export const ALERT_WIDGETS = {
     detailType: 'narcoticsrefill',
   },
   alfNewScript: {
-    label: 'ALF New Script Needed',
+    label: 'ALF New Script',
     viewPermission: 'canViewAlfNewScript',
     path: '/alfnewscriptneeded',
     listKey: 'alfNewScriptList',
@@ -317,7 +318,7 @@ export const ALERT_WIDGETS = {
     actionWidget: 'alfNewScriptNeeded',
   },
   alfCostResponse: {
-    label: 'ALF Non-Action / Denial',
+    label: 'ALF High Cost Alerts',
     viewPermission: 'canViewAlfNonActionOrDenial',
     path: '/alfnonactionordenial',
     listKey: 'alfCostResponseList',
@@ -326,7 +327,7 @@ export const ALERT_WIDGETS = {
     detailType: 'alfnonactionordenial',
   },
   unavailableMedicationAlerts: {
-    label: 'Specialty Med / Not Available',
+    label: 'Unavailable Medication',
     viewPermission: 'canViewSpecialtyMedOrNotAvailable',
     path: '/specialtymedornotavailable',
     listKey: 'unavailableMedicationAlertsList',

@@ -4,7 +4,14 @@
  */
 import { ALERT_WIDGETS, ENDPOINTS } from '@/api/endpoints';
 
-import { mockAccounts, mockAppInfo, mockDashboardSummary, mockAlertRows } from './data';
+import {
+  mockAccounts,
+  mockAlertRows,
+  mockAppInfo,
+  mockDashboardSummary,
+  mockFacilities,
+  mockSavedFilters,
+} from './data';
 
 export type MockRequest = {
   body: Record<string, unknown>;
@@ -102,10 +109,47 @@ export const mockHandlers: Record<string, Handler> = {
   [`POST ${ENDPOINTS.auth.logout}`]: () => ({ status: 204, data: null }),
 
   // ---------- dashboard ----------
-  [`GET ${ENDPOINTS.dashboard.summary}`]: withAuth(() => ({
+  // Counts shrink in proportion to the selected facilities so the filter visibly works.
+  [`GET ${ENDPOINTS.dashboard.summary}`]: withAuth(({ query }) => {
+    const ids = facilityIdsOf(query);
+    const share = ids.length ? ids.length / mockFacilities.length : 1;
+    const scale = (counts: Record<string, number>) =>
+      Object.fromEntries(Object.entries(counts).map(([k, n]) => [k, Math.round(n * share)]));
+    return {
+      status: 200,
+      data: {
+        ...mockDashboardSummary,
+        totals: scale(mockDashboardSummary.totals),
+        createdLast24Hours: scale(mockDashboardSummary.createdLast24Hours),
+      },
+    };
+  }),
+
+  // ---------- facilities ----------
+  [`GET ${ENDPOINTS.facilities.list}`]: withAuth(() => ({ status: 200, data: mockFacilities })),
+
+  [`GET ${ENDPOINTS.facilities.filters}`]: withAuth(() => ({
     status: 200,
-    data: mockDashboardSummary,
+    data: mockSavedFilters,
   })),
+
+  [`POST ${ENDPOINTS.facilities.filters}`]: withAuth(({ body }) => {
+    const name = String(body.name ?? '').trim();
+    const facilityIds = Array.isArray(body.facilityIds) ? body.facilityIds.map(String) : [];
+    if (!name || facilityIds.length === 0) {
+      return { status: 400, data: { message: 'A name and at least one facility are required.' } };
+    }
+    const filter = { id: Date.now(), name, facilityIds };
+    mockSavedFilters.push(filter);
+    return { status: 200, data: filter };
+  }),
+
+  [`DELETE ${ENDPOINTS.facilities.filter}`]: withAuth(({ params }) => {
+    const index = mockSavedFilters.findIndex((f) => String(f.id) === params.id);
+    if (index === -1) return { status: 404, data: { message: 'Filter not found.' } };
+    mockSavedFilters.splice(index, 1);
+    return { status: 200, data: { message: 'Filter deleted.' } };
+  }),
 
   // ---------- account ----------
   [`GET ${ENDPOINTS.account.profile}`]: withAuth((_, { user }) => ({
@@ -182,12 +226,14 @@ function alertListResponse(category: string, query: Record<string, unknown>): Mo
     .trim()
     .toLowerCase();
   const page = Math.max(1, Number(query.page) || 1);
+  const facilityIds = facilityIdsOf(query);
   const rows = mockAlertRows(category, MOCK_ALERTS_PER_CATEGORY).filter(
     (row) =>
-      !search ||
-      [row.patName, row.drugLabelName, row.facName, String(row.rxNo)].some((v) =>
-        v.toLowerCase().includes(search),
-      ),
+      (facilityIds.length === 0 || facilityIds.includes(row.facID)) &&
+      (!search ||
+        [row.patName, row.drugLabelName, row.facName, String(row.rxNo)].some((v) =>
+          v.toLowerCase().includes(search),
+        )),
   );
   const totalPages = Math.ceil(rows.length / MOCK_PAGE_SIZE);
   return {
@@ -200,4 +246,11 @@ function alertListResponse(category: string, query: Record<string, unknown>): Mo
       results: rows.slice((page - 1) * MOCK_PAGE_SIZE, page * MOCK_PAGE_SIZE),
     },
   };
+}
+
+/** facilityIds arrives as an array (several ids) or a string (one id). */
+function facilityIdsOf(query: Record<string, unknown>): string[] {
+  const raw = query.facilityIds;
+  if (Array.isArray(raw)) return raw.map(String);
+  return raw === undefined || raw === null || raw === '' ? [] : [String(raw)];
 }

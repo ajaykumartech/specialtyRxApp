@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { useFacilityFilter } from '@/features/facilities/store';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/theme/colors';
 
@@ -26,16 +27,21 @@ export default function RootLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const hydrate = useAuthStore((s) => s.hydrate);
+  const filterLoaded = useFacilityFilter((s) => s.isLoaded);
+  const loadFilter = useFacilityFilter((s) => s.load);
+  // Load the saved facility filter first so the dashboard doesn't fetch twice.
+  const isReady = isHydrated && filterLoaded;
 
   useEffect(() => {
     hydrate();
-  }, [hydrate]);
+    loadFilter();
+  }, [hydrate, loadFilter]);
 
   useEffect(() => {
-    if (isHydrated) SplashScreen.hideAsync();
-  }, [isHydrated]);
+    if (isReady) SplashScreen.hideAsync();
+  }, [isReady]);
 
-  if (!isHydrated) return null;
+  if (!isReady) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -44,6 +50,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Protected guard={isAuthenticated}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="facility-filter" options={{ presentation: 'modal' }} />
             </Stack.Protected>
             <Stack.Protected guard={!isAuthenticated}>
               <Stack.Screen name="(auth)" />
