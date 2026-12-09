@@ -15,9 +15,18 @@ type ScreenHeaderProps = {
   showBack?: boolean;
   onBack?: () => void;
   right?: ReactNode;
+  /** Smaller subtitle kept on one line (shrinks further if it still doesn't fit). */
+  compactSubtitle?: boolean;
 };
 
-export function ScreenHeader({ title, subtitle, showBack, onBack, right }: ScreenHeaderProps) {
+export function ScreenHeader({
+  title,
+  subtitle,
+  showBack,
+  onBack,
+  right,
+  compactSubtitle,
+}: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   const canGoBack = showBack ?? router.canGoBack();
 
@@ -47,7 +56,18 @@ export function ScreenHeader({ title, subtitle, showBack, onBack, right }: Scree
           <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
             {title}
           </Text>
-          {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+          {!!subtitle &&
+            (compactSubtitle ? (
+              <Text
+                style={[styles.subtitle, styles.subtitleCompact]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
+                {subtitle}
+              </Text>
+            ) : (
+              <Text style={styles.subtitle}>{subtitle}</Text>
+            ))}
         </View>
         {right}
       </View>
@@ -62,4 +82,5 @@ const styles = StyleSheet.create({
   titles: { flex: 1, gap: 4 },
   title: { fontSize: 26, fontWeight: '700', color: '#FFFFFF' },
   subtitle: { fontSize: 15, color: 'rgba(255,255,255,0.85)' },
+  subtitleCompact: { fontSize: 12 },
 });

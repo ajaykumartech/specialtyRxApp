@@ -78,12 +78,13 @@ export function DashboardScreen() {
       <ScreenHeader
         title="SpecialtyRX"
         subtitle={subtitle}
+        compactSubtitle
         showBack={false}
         right={
           <View style={styles.headerActions}>
             <Pressable
               onPress={() => router.push('/facility-filter')}
-              hitSlop={6}
+              hitSlop={10}
               style={({ pressed }) => [
                 styles.filterButton,
                 filterCount > 0 && styles.filterButtonActive,
@@ -97,7 +98,7 @@ export function DashboardScreen() {
               }>
               <Icon
                 name={{ ios: 'slider.horizontal.3', android: 'tune' }}
-                size={15}
+                size={12}
                 color={filterCount > 0 ? colors.primary : '#FFFFFF'}
               />
               <Text style={[styles.filterText, filterCount > 0 && styles.filterTextActive]}>
@@ -150,6 +151,11 @@ export function DashboardScreen() {
           <>
             <StatsCard stats={data.stats} />
             {data.delivery && <DeliveryTrackingCard currentStep={data.delivery.currentStep} />}
+            <Text style={styles.sectionTitle}>
+              {isSearching && searchCounts.data
+                ? `RESULTS FOR "${activeSearch}"`
+                : 'ALERT CATEGORIES'}
+            </Text>
             <View style={styles.search}>
               <Icon
                 name={{ ios: 'magnifyingglass', android: 'search' }}
@@ -188,11 +194,6 @@ export function DashboardScreen() {
                 {getErrorMessage(searchCounts.error, 'Search failed. Showing all alerts.')}
               </Text>
             )}
-            <Text style={styles.sectionTitle}>
-              {isSearching && searchCounts.data
-                ? `RESULTS FOR "${activeSearch}"`
-                : 'ALERT CATEGORIES'}
-            </Text>
             {data.alertCategories.length === 0 && (
               <Text style={styles.emptyText}>
                 No alert types are enabled for your account. Ask your administrator for access.
@@ -234,39 +235,44 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minHeight: 46, fontSize: 15, color: colors.text },
   // Right side of the blue header: filter button on top, Hide Resolved below.
   headerActions: { alignItems: 'flex-end', justifyContent: 'center', gap: 10 },
-  headerToggle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerToggleLabel: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
-  headerSwitch: { transform: [{ scale: 0.85 }] },
+  headerToggle: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  // Same size/colour as the header subtitle so the two read as one line of text.
+  headerToggleLabel: { fontSize: 12, color: 'rgba(255,255,255,0.85)' },
+  // Switch has a fixed native size; scale it to sit with 12pt text and trim the
+  // empty space the scale leaves behind.
+  headerSwitch: { transform: [{ scale: 0.7 }], marginVertical: -6, marginRight: -8 },
   // On the blue header: translucent white, solid white when a filter is applied.
   filterButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     backgroundColor: 'rgba(255,255,255,0.16)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
     borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
   filterButtonActive: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  filterText: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
+  filterText: { fontSize: 11, fontWeight: '600', color: '#FFFFFF' },
   filterTextActive: { color: colors.primary },
   badge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
   },
-  badgeText: { fontSize: 12, fontWeight: '700', color: colors.textOnPrimary },
+  badgeText: { fontSize: 10, fontWeight: '700', color: colors.textOnPrimary },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '800',
     letterSpacing: 1,
-    color: colors.textSecondary,
+    color: colors.text,
     marginTop: 8,
+    marginBottom: -4,
   },
   searchError: { fontSize: 13, color: colors.danger },
   emptyText: { fontSize: 15, color: colors.textSecondary },
