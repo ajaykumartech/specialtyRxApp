@@ -5,8 +5,13 @@ const KEYS = {
   refreshToken: 'auth.refreshToken',
   expiresAt: 'auth.expiresAt',
   user: 'auth.user',
-  biometricRefreshToken: 'biometric.refreshToken',
+  biometricToken: 'biometric.token',
+  biometricExpiresAt: 'biometric.expiresAt',
+  /** Old key from when FaceID needed a refresh token; removed on clear. */
+  legacyBiometricRefreshToken: 'biometric.refreshToken',
 } as const;
+
+export type BiometricToken = { token: string; expiresAt?: string };
 
 export type StoredSession = {
   accessToken: string;
@@ -70,10 +75,28 @@ export const secureStorage = {
   },
 
   /**
-   * Biometric sign-in keeps its own refresh token so it survives logout.
-   * It is only read after a successful biometric prompt.
+   * FaceID sign-in keeps its own copy of the latest login token so it survives logout. The backend
+   * has no refresh tokens, so after the FaceID prompt this token is exchanged for a new one
+   * (/loginWithToken). It works until the token expires; a password sign-in then renews it.
    */
-  getBiometricRefreshToken: () => SecureStore.getItemAsync(KEYS.biometricRefreshToken),
-  setBiometricRefreshToken: (token: string) => save(KEYS.biometricRefreshToken, token),
-  clearBiometricRefreshToken: () => SecureStore.deleteItemAsync(KEYS.biometricRefreshToken),
+  async getBiometricToken(): Promise<BiometricToken | null> {
+    const [token, expiresAt] = await Promise.all([
+      SecureStore.getItemAsync(KEYS.biometricToken),
+      SecureStore.getItemAsync(KEYS.biometricExpiresAt),
+    ]);
+    return token ? { token, expiresAt: expiresAt ?? undefined } : null;
+  },
+
+  async setBiometricToken({ token, expiresAt }: BiometricToken) {
+    await save(KEYS.biometricToken, token);
+    await setOrDelete(KEYS.biometricExpiresAt, expiresAt);
+  },
+
+  async clearBiometricToken() {
+    await Promise.all([
+      SecureStore.deleteItemAsync(KEYS.biometricToken),
+      SecureStore.deleteItemAsync(KEYS.biometricExpiresAt),
+      SecureStore.deleteItemAsync(KEYS.legacyBiometricRefreshToken),
+    ]);
+  },
 };

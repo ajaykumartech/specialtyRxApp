@@ -26,22 +26,11 @@ type Handler = (req: MockRequest) => MockResult;
 type AuthedHandler = (req: MockRequest, account: (typeof mockAccounts)[number]) => MockResult;
 
 const MOCK_ACCESS_PREFIX = 'Bearer mock-access.';
-const MOCK_REFRESH_PREFIX = 'mock-refresh.';
 
 const unauthorized: MockResult = {
   status: 401,
   data: { message: 'Your session has expired. Please sign in again.' },
 };
-
-function issueSession(userId: string) {
-  const account = mockAccounts.find((a) => a.user.id === userId);
-  if (!account) return null;
-  return {
-    accessToken: `mock-access.${userId}.${Date.now()}`,
-    refreshToken: `${MOCK_REFRESH_PREFIX}${userId}`,
-    user: account.user,
-  };
-}
 
 /** Token format is mock-access.<userId>.<timestamp>. */
 function withAuth(handler: AuthedHandler): Handler {
@@ -68,7 +57,6 @@ export const mockHandlers: Record<string, Handler> = {
       status: 200,
       data: {
         token: `mock-access.${user.id}.${Date.now()}`,
-        refreshToken: `${MOCK_REFRESH_PREFIX}${user.id}`, // real API does not send this yet
         expiration: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
         enviroment: 'DEV',
         userInfo: {
@@ -86,14 +74,14 @@ export const mockHandlers: Record<string, Handler> = {
     };
   },
 
-  [`POST ${ENDPOINTS.auth.refresh}`]: ({ body }) => {
-    const token = String(body.refreshToken ?? '');
-    const session = token.startsWith(MOCK_REFRESH_PREFIX)
-      ? issueSession(token.slice(MOCK_REFRESH_PREFIX.length))
-      : null;
-    if (!session) return { status: 401, data: { message: 'Please sign in with your password.' } };
-    return { status: 200, data: session };
-  },
+  // Like the real API: Bearer token in, fresh { token } out.
+  [`POST ${ENDPOINTS.auth.loginWithToken}`]: withAuth((_, { user }) => ({
+    status: 200,
+    data: {
+      token: `mock-access.${user.id}.${Date.now()}`,
+      expiration: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    },
+  })),
 
   [`POST ${ENDPOINTS.auth.forgotPassword}`]: ({ body }) => {
     const email = String(body.email ?? '')

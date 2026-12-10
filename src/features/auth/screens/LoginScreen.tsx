@@ -27,6 +27,7 @@ import { AuthFooter } from '../components/AuthFooter';
 import { OrDivider } from '../components/OrDivider';
 import {
   BiometricCancelledError,
+  BiometricExpiredError,
   BiometricNotSetUpError,
   completeSignIn,
   hasBiometricSignIn,
@@ -77,8 +78,7 @@ export function LoginScreen() {
       try {
         const session = await login.mutateAsync(values);
         setIsFinishing(true);
-        const enableBiometrics =
-          !!session.refreshToken && (await shouldEnableBiometrics(biometrics));
+        const enableBiometrics = await shouldEnableBiometrics(biometrics);
         await completeSignIn(session, enableBiometrics);
       } catch (error) {
         if (__DEV__) console.warn('Login failed:', error);
@@ -99,6 +99,12 @@ export function LoginScreen() {
         if (error instanceof BiometricCancelledError) return;
         if (error instanceof BiometricNotSetUpError) {
           setFormError(`Sign in with your email and password once to turn on ${biometrics.label}.`);
+          return;
+        }
+        if (error instanceof BiometricExpiredError) {
+          setFormError(
+            `Your ${biometrics.label} sign-in has expired. Sign in with your email and password to renew it.`,
+          );
           return;
         }
         setFormError(getErrorMessage(error, 'Unable to sign in. Please try again.'));

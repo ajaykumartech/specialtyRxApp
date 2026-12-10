@@ -6,10 +6,12 @@ import { secureStorage } from '@/services/secureStorage';
 import { useAuthStore } from '@/store/authStore';
 
 import { authApi } from './api';
-import type { ForgotPasswordInput, LoginInput, Session } from './schemas';
+import { isExpired, type ForgotPasswordInput, type LoginInput, type Session } from './schemas';
 
 export class BiometricNotSetUpError extends Error {}
 export class BiometricCancelledError extends Error {}
+/** The saved token ran out. It is kept, so the next password sign-in renews FaceID silently. */
+export class BiometricExpiredError extends Error {}
 
 export function useBiometricSupport() {
   return useQuery({
@@ -29,23 +31,24 @@ export function useLogin() {
 export function useBiometricLogin() {
   return useMutation({
     mutationFn: async (label: string): Promise<Session> => {
-      const refreshToken = await secureStorage.getBiometricRefreshToken();
-      if (!refreshToken) throw new BiometricNotSetUpError();
+      const stored = await secureStorage.getBiometricToken();
+      if (!stored) throw new BiometricNotSetUpError();
+      // Don't make the user scan their face for a token we already know is dead.
+      if (isExpired(stored.expiresAt)) throw new BiometricExpiredError();
 
       const ok = await authenticateWithBiometrics(`Sign in to Specialty365 with ${label}`);
       if (!ok) throw new BiometricCancelledError();
 
       let session: Session;
       try {
-        session = await authApi.refresh(refreshToken);
+        session = await authApi.exchangeToken(stored.token);
       } catch (error) {
-        // Server rejected the stored token: drop it so the user re-enables after a password login.
-        if (isAxiosError(error) && error.response?.status === 401) {
-          await secureStorage.clearBiometricRefreshToken();
-        }
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+        if (status === 401 || status === 403) throw new BiometricExpiredError();
         throw error;
       }
-      if (session.refreshToken) await secureStorage.setBiometricRefreshToken(session.refreshToken);
+      // Keep the newest token so FaceID keeps working for as long as the user keeps signing in.
+      await saveBiometricToken(session);
       return session;
     },
     onSuccess: (session) => useAuthStore.getState().signIn(session),
@@ -70,13 +73,18 @@ export function useLogout() {
   });
 }
 
+export function saveBiometricToken(session: Pick<Session, 'accessToken' | 'expiresAt'>) {
+  return secureStorage.setBiometricToken({
+    token: session.accessToken,
+    expiresAt: session.expiresAt,
+  });
+}
+
 export async function completeSignIn(session: Session, enableBiometrics: boolean) {
-  if (enableBiometrics && session.refreshToken) {
-    await secureStorage.setBiometricRefreshToken(session.refreshToken);
-  }
+  if (enableBiometrics) await saveBiometricToken(session);
   await useAuthStore.getState().signIn(session);
 }
 
 export async function hasBiometricSignIn() {
-  return !!(await secureStorage.getBiometricRefreshToken());
+  return !!(await secureStorage.getBiometricToken());
 }

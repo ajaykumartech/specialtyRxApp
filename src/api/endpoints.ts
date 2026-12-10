@@ -16,11 +16,6 @@ export const ENDPOINTS = {
     login: '/login',
     /** POST, SSO link token in the Authorization header -> { token } */
     loginWithToken: '/loginWithToken',
-    /**
-     * The backend has no refresh-token route. Its closest equivalent is /loginWithToken
-     * (exchange a valid token for a new one). Validate a stored token with ENDPOINTS.user.tokenInfo.
-     */
-    refresh: '/loginWithToken',
     /** POST { email } -> { message } */
     forgotPassword: '/forgotpassword',
     /** POST { email, token, password, confirmPassword }; email + token come from the reset link */

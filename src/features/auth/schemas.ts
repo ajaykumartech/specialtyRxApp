@@ -16,7 +16,7 @@ export const userSchema = z.object({
 
 export const sessionSchema = z.object({
   accessToken: z.string(),
-  // API doesn't send refresh tokens yet, so FaceID sign-in stays off
+  // Not sent by the API today; FaceID re-uses the access token instead (see secureStorage).
   refreshToken: z.string().optional(),
   expiresAt: z.string().optional(),
   user: userSchema,
@@ -44,6 +44,12 @@ export const loginResponseSchema = z.object({
   refreshToken: z.string().optional(),
   userInfo: apiUserInfoSchema,
   roles: z.array(apiRoleSchema).default([]),
+});
+
+/** /loginWithToken: the web app only reads `token`; the rest may or may not be present. */
+export const tokenExchangeResponseSchema = z.looseObject({
+  token: z.string(),
+  expiration: z.string().nullish(),
 });
 
 export const tokenInfoResponseSchema = z.object({
@@ -95,6 +101,24 @@ export function toSession(res: LoginResponse): Session {
     expiresAt: res.expiration,
     user: toUser(res.userInfo, res.roles),
   };
+}
+
+/** Expiry from the JWT `exp` claim, for responses that don't include `expiration`. */
+export function jwtExpiry(token: string): string | undefined {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return undefined;
+    const json = atob(
+      part
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil(part.length / 4) * 4, '='),
+    );
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+    return typeof exp === 'number' ? new Date(exp * 1000).toISOString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // API sends 7 fractional digits which Hermes can't parse, so trim to 3

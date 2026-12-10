@@ -2,12 +2,16 @@ import { apiClient } from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
 
 import {
+  jwtExpiry,
   loginResponseSchema,
   forgotPasswordResponseSchema,
-  sessionSchema,
   toSession,
+  toUser,
+  tokenExchangeResponseSchema,
+  tokenInfoResponseSchema,
   type ForgotPasswordInput,
   type LoginInput,
+  type Session,
   type User,
 } from './schemas';
 
@@ -17,11 +21,24 @@ export const authApi = {
     return toSession(loginResponseSchema.parse(data));
   },
 
-  async refresh(refreshToken: string) {
-    const { data } = await apiClient.post(ENDPOINTS.auth.refresh, {
-      refreshToken,
+  /**
+   * FaceID sign-in: trade a still-valid token for a new one (same call the web app makes for SSO
+   * links), then load the profile with it.
+   */
+  async exchangeToken(token: string): Promise<Session> {
+    const { data } = await apiClient.post(ENDPOINTS.auth.loginWithToken, null, {
+      headers: { Authorization: `Bearer ${token}` },
     });
-    return sessionSchema.parse(data);
+    const res = tokenExchangeResponseSchema.parse(data);
+    const info = await apiClient.get(ENDPOINTS.user.tokenInfo, {
+      headers: { Authorization: `Bearer ${res.token}` },
+    });
+    const profile = tokenInfoResponseSchema.parse(info.data);
+    return {
+      accessToken: res.token,
+      expiresAt: res.expiration ?? jwtExpiry(res.token),
+      user: toUser(profile.userInfo, profile.roles),
+    };
   },
 
   async forgotPassword(input: ForgotPasswordInput) {

@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
+import { saveBiometricToken } from '@/features/auth/hooks';
 import { authenticateWithBiometrics } from '@/services/biometrics';
 import { secureStorage } from '@/services/secureStorage';
 
@@ -12,7 +13,7 @@ type BiometricSettingsState = Prefs & {
   signInEnabled: boolean;
   isLoaded: boolean;
   load: () => Promise<void>;
-  /** Turning on asks for a biometric check first. Returns false if the user cancelled. */
+  /** Turning on asks for a biometric check first. Returns false if it could not be turned on. */
   setSignInEnabled: (enabled: boolean, label: string) => Promise<boolean>;
   setPref: (key: keyof Prefs, value: boolean) => Promise<void>;
 };
@@ -27,7 +28,7 @@ export const useBiometricSettings = create<BiometricSettingsState>((set, get) =>
 
   async load() {
     const [token, raw] = await Promise.all([
-      secureStorage.getBiometricRefreshToken(),
+      secureStorage.getBiometricToken(),
       SecureStore.getItemAsync(PREFS_KEY),
     ]);
     const prefs = raw
@@ -38,16 +39,15 @@ export const useBiometricSettings = create<BiometricSettingsState>((set, get) =>
 
   async setSignInEnabled(enabled, label) {
     if (!enabled) {
-      await secureStorage.clearBiometricRefreshToken();
+      await secureStorage.clearBiometricToken();
       set({ signInEnabled: false });
       return true;
     }
     const session = await secureStorage.getSession();
-    // No refresh token (real API does not issue one yet): FaceID sign-in cannot work.
-    if (!session?.refreshToken) return false;
+    if (!session) return false;
     const ok = await authenticateWithBiometrics(`Turn on ${label} sign-in`);
     if (!ok) return false;
-    await secureStorage.setBiometricRefreshToken(session.refreshToken);
+    await saveBiometricToken(session);
     set({ signInEnabled: true });
     return true;
   },

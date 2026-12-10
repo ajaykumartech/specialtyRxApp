@@ -17,6 +17,8 @@ export const apiClient = create({
 });
 
 apiClient.interceptors.request.use(async (config) => {
+  // Calls that pass their own token (FaceID token exchange) keep it.
+  if (config.headers.Authorization) return config;
   const token = await secureStorage.getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
