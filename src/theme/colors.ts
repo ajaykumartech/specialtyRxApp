@@ -1,11 +1,18 @@
 /** Brand palette taken from the Specialty365 designs. */
 export const colors = {
-  primary: '#4B4FE6',
-  primaryPressed: '#3B3FCC',
-  primarySoft: '#ECEBFD',
-  primaryMuted: '#A5A7F0',
+  /** Accent, matches the header gradient's start colour. */
+  primary: '#682BD7',
+  primaryPressed: '#5421B5',
+  primarySoft: '#F1EAFC',
+  primaryMuted: '#B99AEE',
 
-  headerGradient: ['#23247F', '#3D3FC4', '#5559EA'] as const,
+  /** Every screen header: CSS linear-gradient(135deg, #682BD7, #341372), top-left to bottom-right. */
+  headerGradient: ['#682BD7', '#341372'] as const,
+  /** Facility filter (matches the web modal): left to right, purple until 50%, black by 90%. */
+  facilityGradient: {
+    colors: ['#452F69', '#452F69', '#000000'] as const,
+    locations: [0, 0.5, 0.9] as const,
+  },
 
   background: '#F7F8FB',
   surface: '#FFFFFF',

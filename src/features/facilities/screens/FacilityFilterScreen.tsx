@@ -164,6 +164,8 @@ export function FacilityFilterScreen() {
       <ScreenHeader
         title="Facility Filter"
         showBack={false}
+        gradient={colors.facilityGradient}
+        compact
         right={
           <Pressable
             onPress={close}
@@ -189,7 +191,8 @@ export function FacilityFilterScreen() {
           windowSize={11}
           renderSectionHeader={({ section }) => (
             <LinearGradient
-              colors={colors.headerGradient}
+              colors={colors.facilityGradient.colors}
+              locations={colors.facilityGradient.locations}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.sectionHeader}>

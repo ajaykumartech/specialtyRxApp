@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
@@ -17,6 +17,18 @@ type ScreenHeaderProps = {
   right?: ReactNode;
   /** Smaller subtitle kept on one line (shrinks further if it still doesn't fit). */
   compactSubtitle?: boolean;
+  /**
+   * Shorter header for modal screens. On iOS a modal is a sheet below the status bar, so the
+   * top safe-area inset is skipped there.
+   */
+  compact?: boolean;
+  /** Overrides the default header gradient (drawn left to right unless start/end are given). */
+  gradient?: {
+    colors: readonly [string, string, ...string[]];
+    locations?: readonly [number, number, ...number[]];
+    start?: { x: number; y: number };
+    end?: { x: number; y: number };
+  };
 };
 
 export function ScreenHeader({
@@ -26,16 +38,20 @@ export function ScreenHeader({
   onBack,
   right,
   compactSubtitle,
+  gradient,
+  compact,
 }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
+  const paddingTop = compact ? (Platform.OS === 'ios' ? 0 : insets.top) + 12 : insets.top + 16;
   const canGoBack = showBack ?? router.canGoBack();
 
   return (
     <LinearGradient
-      colors={colors.headerGradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.container, { paddingTop: insets.top + 16 }]}>
+      colors={gradient?.colors ?? colors.headerGradient}
+      locations={gradient?.locations}
+      start={gradient?.start ?? { x: 0, y: 0 }}
+      end={gradient?.end ?? (gradient ? { x: 1, y: 0 } : { x: 1, y: 1 })}
+      style={[styles.container, compact && styles.containerCompact, { paddingTop }]}>
       <StatusBar style="light" />
       <View style={styles.row}>
         {canGoBack && (
@@ -53,7 +69,10 @@ export function ScreenHeader({
           </Pressable>
         )}
         <View style={styles.titles}>
-          <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+          <Text
+            style={[styles.title, compact && styles.titleCompact]}
+            accessibilityRole="header"
+            numberOfLines={1}>
             {title}
           </Text>
           {!!subtitle &&
@@ -77,10 +96,12 @@ export function ScreenHeader({
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 20, paddingBottom: 20 },
+  containerCompact: { paddingBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   back: { paddingVertical: 4, paddingRight: 4 },
   titles: { flex: 1, gap: 4 },
   title: { fontSize: 26, fontWeight: '700', color: '#FFFFFF' },
+  titleCompact: { fontSize: 20 },
   subtitle: { fontSize: 15, color: 'rgba(255,255,255,0.85)' },
   subtitleCompact: { fontSize: 12 },
 });
