@@ -59,8 +59,19 @@ export function AlertCategoryGrid({ categories, onPressCategory }: Props) {
                   size={22}
                   color={colors.primaryMuted}
                 />
-                <Text style={styles.count}>{category.count}</Text>
-                <Text style={styles.label} numberOfLines={2}>
+                {/* Middle area takes the free space so every count sits in the same centred spot. */}
+                <View style={styles.countArea}>
+                  <Text style={styles.count} numberOfLines={1} adjustsFontSizeToFit>
+                    {category.count}
+                  </Text>
+                </View>
+                {/* Fixed two-line height keeps counts aligned whether the name wraps or not.
+                    Single-word names shrink to one line instead of breaking mid-word. */}
+                <Text
+                  style={styles.label}
+                  numberOfLines={category.label.includes(' ') ? 2 : 1}
+                  adjustsFontSizeToFit={!category.label.includes(' ')}
+                  minimumFontScale={0.75}>
                   {category.label}
                 </Text>
               </Pressable>
@@ -98,11 +109,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.unreadDot,
   },
-  count: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: colors.text,
-    marginTop: 'auto',
-  },
-  label: { fontSize: 14, color: colors.textSecondary },
+  countArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  count: { fontSize: 22, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  label: { fontSize: 14, lineHeight: 18, height: 36, color: colors.textSecondary },
 });

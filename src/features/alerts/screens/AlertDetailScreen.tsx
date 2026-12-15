@@ -10,6 +10,7 @@ import { colors, radius } from '@/theme/colors';
 
 import { formatAlertDate, formatFieldValue, formatPrice } from '../format';
 import { useAlertDetail } from '../hooks';
+import { isFieldHidden } from '../hiddenFields';
 import { extraFields, type AlertItem } from '../schemas';
 
 function isCategory(value?: string): value is AlertCategoryId {
@@ -68,7 +69,7 @@ function AlertDetail({
             </View>
           )}
 
-          <Details item={item} />
+          <Details item={item} category={category} />
         </ScrollView>
       ) : isError ? (
         <View style={styles.message}>
@@ -104,9 +105,9 @@ function Summary({ item }: { item: AlertItem }) {
   );
 }
 
-function Details({ item }: { item: AlertItem }) {
-  const created = formatAlertDate(item.createdOn);
-  const extra = extraFields(item.raw);
+function Details({ item, category }: { item: AlertItem; category: AlertCategoryId }) {
+  const created = isFieldHidden(category, 'created') ? null : formatAlertDate(item.createdOn);
+  const extra = extraFields(item.raw).filter((field) => !isFieldHidden(category, field.key));
   return (
     <>
       <SettingsSection title="ALERT">
