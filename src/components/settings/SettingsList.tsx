@@ -49,6 +49,8 @@ type RowProps = {
   showChevron?: boolean;
   left?: ReactNode;
   disabled?: boolean;
+  /** Max lines for the title; 0 shows it all. */
+  titleLines?: number;
 };
 
 export function SettingsRow({
@@ -62,6 +64,7 @@ export function SettingsRow({
   showChevron = !!onPress,
   left,
   disabled,
+  titleLines = 2,
 }: RowProps) {
   const content = (
     <>
@@ -69,7 +72,9 @@ export function SettingsRow({
       {icon && <Icon name={icon} size={18} color={colors.textSecondary} />}
       <View style={styles.texts}>
         {!!caption && <Text style={styles.caption}>{caption}</Text>}
-        <Text style={[styles.title, disabled && styles.disabled]} numberOfLines={2}>
+        <Text
+          style={[styles.title, disabled && styles.disabled]}
+          numberOfLines={titleLines || undefined}>
           {title}
         </Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}

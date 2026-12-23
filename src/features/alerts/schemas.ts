@@ -151,11 +151,119 @@ const SUMMARY_FIELDS = new Set([
 
 export type DetailField = { key: string; label: string; value: string };
 
+/** Lowercase, letters and digits only, so 'Nursing Station', 'nursing_station' and 'nursingStation' match. */
+export const normalizeKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Fields pulled out of the generic list and shown in a fixed place on the detail screen.
+ * `keys` are the API names we accept for each (first non-empty one wins).
+ */
+const PINNED = {
+  alertUpdate: {
+    label: 'Alert update',
+    keys: ['alertUpdate', 'alertUpdated', 'alertUpdatedOn', 'alertUpdateDt'],
+  },
+  nursingStation: {
+    label: 'Nursing station',
+    keys: ['nsID'],
+  },
+  sig: { label: 'SIG', keys: ['sig'] },
+} as const;
+
+export type PinnedFieldId = keyof typeof PINNED;
+
+const PINNED_KEYS = new Set(Object.values(PINNED).flatMap((field) => field.keys.map(normalizeKey)));
+
+function fieldValue(value: unknown) {
+  if (value == null || typeof value === 'object') return undefined;
+  return String(value).trim() || undefined;
+}
+
+export function pinnedField(raw: ApiAlert, id: PinnedFieldId): DetailField | undefined {
+  const { label, keys } = PINNED[id];
+  const wanted = new Set<string>(keys.map(normalizeKey));
+  for (const [key, value] of Object.entries(raw)) {
+    const text = wanted.has(normalizeKey(key)) ? fieldValue(value) : undefined;
+    if (text) return { key, label, value: text };
+  }
+  return undefined;
+}
+
 export function extraFields(raw: ApiAlert): DetailField[] {
   return Object.entries(raw).flatMap(([key, value]) => {
-    if (key.startsWith('_') || SUMMARY_FIELDS.has(key)) return [];
-    if (value == null || value === '' || typeof value === 'object') return [];
-    return [{ key, label: labelFor(key), value: String(value).trim() }];
+    if (key.startsWith('_') || SUMMARY_FIELDS.has(key) || PINNED_KEYS.has(normalizeKey(key))) {
+      return [];
+    }
+    const text = fieldValue(value);
+    return text ? [{ key, label: labelFor(key), value: text }] : [];
+  });
+}
+
+export type AlertComment = { id: string; text: string; reason?: string; loggedAt?: string };
+
+const commentIssueSchema = z.looseObject({
+  reason: z.string().nullish(),
+  comment: z.string().nullish(),
+  qerGuid: z.string().nullish(),
+  loggedAt: z.string().nullish(),
+});
+
+const batchCommentSchema = z.looseObject({
+  _internalID: z.number().nullish(),
+  /** JSON string: [{ reason, comment, qerGuid, loggedAt }] */
+  issues: z.string().nullish(),
+  comment: z.string().nullish(),
+  qerDescription: z.string().nullish(),
+  /** nonCoveredCommentList spells it this way */
+  qetDdescription: z.string().nullish(),
+  loggedDateTime: z.string().nullish(),
+  qerGUID: z.string().nullish(),
+});
+
+function parseIssues(issues?: string | null) {
+  if (!issues) return [];
+  try {
+    const parsed = z.array(commentIssueSchema).safeParse(JSON.parse(issues));
+    return parsed.success ? parsed.data : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Comments from the alert's `...CommentList` (openBatchCommentList, nonCoveredCommentList, ...):
+ * each entry's own comment plus those in its `issues` JSON string.
+ */
+export function alertComments(raw: ApiAlert): AlertComment[] {
+  const list = Object.entries(raw).flatMap(([key, value]) =>
+    /commentlist$/i.test(key) && Array.isArray(value) ? value : [],
+  );
+  return list.flatMap((row, rowIndex) => {
+    const parsed = batchCommentSchema.safeParse(row);
+    if (!parsed.success) return [];
+    const entry = parsed.data;
+    const base = entry._internalID ?? rowIndex;
+    const items = [
+      {
+        comment: entry.comment,
+        reason: entry.qerDescription ?? entry.qetDdescription,
+        loggedAt: entry.loggedDateTime,
+        qerGuid: entry.qerGUID,
+      },
+      ...parseIssues(entry.issues),
+    ];
+    return items.flatMap((item, i) => {
+      const text = item.comment?.replace(/\r\n?/g, '\n').trim();
+      if (!text) return [];
+      return [
+        {
+          id: item.qerGuid ?? `${base}-${i}`,
+          text,
+          reason: item.reason?.trim() || undefined,
+          loggedAt: item.loggedAt ?? undefined,
+        },
+      ];
+    });
   });
 }
 

@@ -11,7 +11,13 @@ import { colors, radius } from '@/theme/colors';
 import { formatAlertDate, formatFieldValue, formatPrice } from '../format';
 import { useAlertDetail } from '../hooks';
 import { isFieldHidden } from '../hiddenFields';
-import { extraFields, type AlertItem } from '../schemas';
+import {
+  alertComments,
+  extraFields,
+  pinnedField,
+  type AlertItem,
+  type PinnedFieldId,
+} from '../schemas';
 
 function isCategory(value?: string): value is AlertCategoryId {
   return !!value && value in ALERT_WIDGETS;
@@ -107,28 +113,50 @@ function Summary({ item }: { item: AlertItem }) {
 
 function Details({ item, category }: { item: AlertItem; category: AlertCategoryId }) {
   const created = isFieldHidden(category, 'created') ? null : formatAlertDate(item.createdOn);
-  const extra = extraFields(item.raw).filter((field) => !isFieldHidden(category, field.key));
+  const pinned = (id: PinnedFieldId) => {
+    const field = pinnedField(item.raw, id);
+    return field && !isFieldHidden(category, field.key) ? field : undefined;
+  };
+  const nursingStation = pinned('nursingStation');
+  const alertUpdate = pinned('alertUpdate');
+  const sig = pinned('sig') ?? { key: 'sig', label: 'SIG', value: '—' };
+  const comments = alertComments(item.raw);
+  const moreFields = extraFields(item.raw).filter((field) => !isFieldHidden(category, field.key));
   return (
     <>
       <SettingsSection title="ALERT">
         {!!item.facilityName && <SettingsRow caption="Facility" title={item.facilityName} />}
-        {item.rxNo != null && <SettingsRow caption="Rx number" title={String(item.rxNo)} />}
+        {!!nursingStation && (
+          <SettingsRow caption={nursingStation.label} title={nursingStation.value} />
+        )}
         {!!item.roomBed && <SettingsRow caption="Room / bed" title={item.roomBed} />}
-        {!!item.sig && <SettingsRow caption="Directions" title={item.sig} />}
+        {item.rxNo != null && <SettingsRow caption="Rx number" title={String(item.rxNo)} />}
+        {!!alertUpdate && (
+          <SettingsRow caption={alertUpdate.label} title={formatFieldValue(alertUpdate.value)} />
+        )}
         {!!created && <SettingsRow caption="Created" title={created} />}
       </SettingsSection>
 
-      {extra.length > 0 && (
-        <SettingsSection title="MORE DETAILS">
-          {extra.map((field) => (
-            <SettingsRow
-              key={field.key}
-              caption={field.label}
-              title={formatFieldValue(field.value)}
-            />
-          ))}
-        </SettingsSection>
-      )}
+      <SettingsSection title="MORE DETAILS">
+        <SettingsRow caption={sig.label} title={sig.value} titleLines={0} />
+        {moreFields.map((field) => (
+          <SettingsRow
+            key={field.key}
+            caption={field.label}
+            title={formatFieldValue(field.value)}
+          />
+        ))}
+        {comments.length > 0 && <SettingsRow title="Comments" value={String(comments.length)} />}
+        {comments.map((comment) => (
+          <SettingsRow
+            key={comment.id}
+            caption={comment.reason}
+            title={comment.text}
+            subtitle={formatAlertDate(comment.loggedAt)}
+            titleLines={0}
+          />
+        ))}
+      </SettingsSection>
     </>
   );
 }
