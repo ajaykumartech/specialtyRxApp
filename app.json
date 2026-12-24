@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "specialty-rx-app",
+    "name": "SRx365",
     "slug": "specialty-rx-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,12 +8,12 @@
     "scheme": "specialtyrxapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.anonymous.specialtyrxapp"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#311B64",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -50,7 +50,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow SpecialtyRx to use Face ID to unlock your account."
+          "faceIDPermission": "Allow SRx365 to use Face ID to unlock your account."
         }
       ]
     ],
