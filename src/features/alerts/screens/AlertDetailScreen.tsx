@@ -57,11 +57,13 @@ function AlertDetail({
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title={label} subtitle={item?.patientName} />
+      <ScreenHeader
+        title={label}
+        subtitle={item?.patientName}
+        right={item && <ReadBadge isUnread={item.isUnread} />}
+      />
       {item ? (
         <ScrollView contentContainerStyle={styles.content}>
-          <Summary item={item} />
-
           {!isFullRecord && isFetching && (
             <View style={styles.inline}>
               <ActivityIndicator size="small" color={colors.primary} />
@@ -91,22 +93,12 @@ function AlertDetail({
   );
 }
 
-function Summary({ item }: { item: AlertItem }) {
-  const price = formatPrice(item.price);
+function ReadBadge({ isUnread }: { isUnread: boolean }) {
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.patient} numberOfLines={2}>
-          {item.patientName}
-        </Text>
-        <View style={[styles.badge, item.isUnread ? styles.badgeNew : styles.badgeRead]}>
-          <Text style={[styles.badgeText, item.isUnread && styles.badgeTextNew]}>
-            {item.isUnread ? 'Unread' : 'Read'}
-          </Text>
-        </View>
-      </View>
-      {!!item.drugName && <Text style={styles.drug}>{item.drugName}</Text>}
-      {!!price && <Text style={styles.price}>{price}</Text>}
+    <View style={[styles.badge, isUnread ? styles.badgeNew : styles.badgeRead]}>
+      <Text style={[styles.badgeText, isUnread && styles.badgeTextNew]}>
+        {isUnread ? 'Unread' : 'Read'}
+      </Text>
     </View>
   );
 }
@@ -119,13 +111,15 @@ function Details({ item, category }: { item: AlertItem; category: AlertCategoryI
   };
   const nursingStation = pinned('nursingStation');
   const alertUpdate = pinned('alertUpdate');
-  const sig = pinned('sig') ?? { key: 'sig', label: 'SIG', value: '—' };
+  const sig = pinned('sig') ?? { key: 'sig', label: 'Directions', value: '—' };
+  const price = formatPrice(item.price);
   const comments = alertComments(item.raw);
   const moreFields = extraFields(item.raw).filter((field) => !isFieldHidden(category, field.key));
   return (
     <>
       <SettingsSection title="ALERT">
-        {!!item.facilityName && <SettingsRow caption="Facility" title={item.facilityName} />}
+        <SettingsRow caption="Patient Name" title={item.patientName} />
+        {!!item.facilityName && <SettingsRow caption="Facility Name" title={item.facilityName} />}
         {!!nursingStation && (
           <SettingsRow caption={nursingStation.label} title={nursingStation.value} />
         )}
@@ -138,6 +132,10 @@ function Details({ item, category }: { item: AlertItem; category: AlertCategoryI
       </SettingsSection>
 
       <SettingsSection title="MORE DETAILS">
+        {!!item.drugName && (
+          <SettingsRow caption="Drug label name" title={item.drugName} titleLines={0} />
+        )}
+        {!!price && <SettingsRow caption="Price" title={price} />}
         <SettingsRow caption={sig.label} title={sig.value} titleLines={0} />
         {moreFields.map((field) => (
           <SettingsRow
@@ -167,22 +165,10 @@ const styles = StyleSheet.create({
   loader: { marginTop: 48 },
   message: { alignItems: 'center', gap: 16, paddingVertical: 48, paddingHorizontal: 24 },
   messageText: { fontSize: 15, color: colors.textSecondary, textAlign: 'center' },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    gap: 6,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  patient: { flex: 1, fontSize: 18, fontWeight: '700', color: colors.text },
-  drug: { fontSize: 15, color: colors.text },
-  price: { fontSize: 16, fontWeight: '600', color: colors.primary },
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  badgeNew: { backgroundColor: colors.primarySoft },
-  badgeRead: { backgroundColor: colors.surfaceMuted },
-  badgeText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  badgeNew: { backgroundColor: '#FFFFFF' },
+  badgeRead: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  badgeText: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
   badgeTextNew: { color: colors.primary },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
   inlineText: { fontSize: 13, color: colors.textSecondary },

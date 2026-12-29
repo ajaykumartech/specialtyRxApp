@@ -134,7 +134,7 @@ export function toAlertDetail(data: unknown, category: AlertCategoryId, id: stri
   return { ...toAlertItem(parsed.data, category, 0), id };
 }
 
-// fields already shown in the summary card
+// fields the detail screen already shows in their own rows or in the header
 const SUMMARY_FIELDS = new Set([
   'patName',
   'drugLabelName',
@@ -167,7 +167,7 @@ const PINNED = {
     label: 'Nursing station',
     keys: ['nsID'],
   },
-  sig: { label: 'SIG', keys: ['sig'] },
+  sig: { label: 'Directions', keys: ['sig'] },
 } as const;
 
 export type PinnedFieldId = keyof typeof PINNED;
