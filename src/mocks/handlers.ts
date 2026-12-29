@@ -10,6 +10,9 @@ import {
   mockAppInfo,
   mockDashboardSummary,
   mockFacilities,
+  mockPharmacies,
+  mockPharmacyUsers,
+  mockSecureForms,
   mockSavedFilters,
 } from './data';
 
@@ -171,6 +174,19 @@ export const mockHandlers: Record<string, Handler> = {
 
   // ---------- app ----------
   [`GET ${ENDPOINTS.app.info}`]: () => ({ status: 200, data: mockAppInfo }),
+
+  // ---------- pharmacies ----------
+  [`GET ${ENDPOINTS.pharmacies.list}`]: withAuth(() => ({ status: 200, data: mockPharmacies })),
+
+  [`GET ${ENDPOINTS.pharmacies.users}`]: withAuth(({ query }) => ({
+    status: 200,
+    data: mockPharmacyUsers(String(query.pharmID ?? '')),
+  })),
+
+  [`GET ${ENDPOINTS.pharmacies.secureFormConfigs}`]: withAuth(() => ({
+    status: 200,
+    data: mockSecureForms,
+  })),
 
   // ---------- alert lists ----------
   ...Object.fromEntries(

@@ -93,18 +93,51 @@ const FAKE_DRUGS = [
 ];
 /** Facility list for the facility filter (web: GET /facilities). Names follow "ST - NAME". */
 export const mockFacilities = [
-  { facID: 'ADNH', facName: 'AL - ADAMS NURSING HOME' },
-  { facID: 'FRHOPE', facName: 'AL - ALTERA HEALTH & REHAB' },
-  { facID: 'BEACH', facName: 'FL - BEACHSIDE REHAB' },
-  { facID: 'PALMS', facName: 'FL - PALMS CARE CENTER' },
-  { facID: 'SUNC', facName: 'FL - SUNCOAST SENIOR LIVING' },
-  { facID: 'PEACH', facName: 'GA - PEACHTREE HEALTH' },
-  { facID: 'TESTA', facName: 'NJ - TEST FACILITY A' },
-  { facID: 'SHORE', facName: 'NJ - SHORELINE NURSING' },
-  { facID: 'ARTMICK', facName: 'NY - ART MICK CARE CENTER' },
-  { facID: 'HUDSON', facName: 'NY - HUDSON VALLEY REHAB' },
-  { facID: 'LIBERTY', facName: 'PA - LIBERTY ASSISTED LIVING' },
-  { facID: 'LONESTAR', facName: 'TX - LONE STAR CARE' },
+  { facID: 'ADNH', facName: 'AL - ADAMS NURSING HOME', pharmID: 'ALRX', role: 'SysAdmin' },
+  { facID: 'FRHOPE', facName: 'AL - ALTERA HEALTH & REHAB', pharmID: 'ALRX', role: 'SysAdmin' },
+  { facID: 'BEACH', facName: 'FL - BEACHSIDE REHAB', pharmID: 'FLL', role: 'SysAdmin' },
+  { facID: 'PALMS', facName: 'FL - PALMS CARE CENTER', pharmID: 'FLL', role: 'SysAdmin' },
+  { facID: 'SUNC', facName: 'FL - SUNCOAST SENIOR LIVING', pharmID: 'FLN', role: 'SysAdmin' },
+  { facID: 'PEACH', facName: 'GA - PEACHTREE HEALTH', pharmID: 'GARX', role: 'SysAdmin' },
+  { facID: 'TESTA', facName: 'NJ - TEST FACILITY A', pharmID: 'NJRX', role: 'SysAdmin' },
+  { facID: 'SHORE', facName: 'NJ - SHORELINE NURSING', pharmID: 'NJRX', role: 'SysAdmin' },
+  { facID: 'ARTMICK', facName: 'NY - ART MICK CARE CENTER', pharmID: 'NYRX', role: 'SysAdmin' },
+  { facID: 'HUDSON', facName: 'NY - HUDSON VALLEY REHAB', pharmID: 'NYRX', role: 'SysAdmin' },
+  { facID: 'LIBERTY', facName: 'PA - LIBERTY ASSISTED LIVING', pharmID: 'PARX', role: 'SysAdmin' },
+  { facID: 'LONESTAR', facName: 'TX - LONE STAR CARE', pharmID: 'TXRX', role: 'SysAdmin' },
+];
+
+/** Pharmacies (web: GET /pharmacies). Facility counts come from mockFacilities' pharmID. */
+export const mockPharmacies = ['ALRX', 'FLL', 'FLN', 'GARX', 'NJRX', 'NYRX', 'PARX', 'TXRX'].map(
+  (pharmID) => ({ pharmID }),
+);
+
+/** Pharmacy users (web: GET /getpharmacyusers?pharmID=). */
+export function mockPharmacyUsers(pharmID: string) {
+  const people = [
+    ['Jennifer Krause', 'jkrause', 'Manager'],
+    ['Shloma Singer', 'ssinger', 'SysAdmin'],
+    ['Mariel Aznar', 'maznar', 'Manager'],
+    ['Marie Reid', 'mreid', 'Manager'],
+    ['Zack Ilarraza', 'zilarraza', 'SysAdmin'],
+  ];
+  return people.map(([displayName, handle, role], i) => ({
+    userId: `${pharmID}-${i}`,
+    displayName,
+    email: `${handle}@${pharmID.toLowerCase()}.example.com`,
+    isDeleted: false,
+    pharmRole: [{ pharid: pharmID, role }],
+  }));
+}
+
+/** Secure forms of a pharmacy (web: GET /secureformconfigs/:pharmId). */
+export const mockSecureForms = [
+  {
+    id: 1,
+    formName: 'OTC Override Authorization Form',
+    formId: '8e10be42',
+  },
+  { id: 2, formName: 'Out On Pass Medication Form', formId: 'mock0002' },
 ];
 
 /** Saved facility filters (web: /facilityfilters). Mutated by the mock POST/DELETE handlers. */
