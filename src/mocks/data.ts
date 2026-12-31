@@ -107,6 +107,61 @@ export const mockFacilities = [
   { facID: 'LONESTAR', facName: 'TX - LONE STAR CARE' },
 ];
 
+/** Facility role templates (web: GET /roletemplates?entity=facility). */
+export const mockRoleTemplates = [
+  { roleTemplateId: 1, templateName: 'User', userRoles: ['facilityUser'] },
+  { roleTemplateId: 2, templateName: 'Admin', userRoles: ['facilityAdmin'] },
+  { roleTemplateId: 3, templateName: 'Nurse Manager', userRoles: ['facilityUser', 'nurseManager'] },
+];
+
+/**
+ * Facility users (web: GET /getusers) and their facilities (GET /userfacilities?email).
+ * Mutated by the mock POST handlers so edits show up.
+ */
+export const mockFacilityUsers: {
+  displayName: string;
+  email: string;
+  phone: string;
+  title: string | null;
+  facilities: { facID: string; roleTemplateId: number }[];
+}[] = [
+  {
+    displayName: 'Kristen Tuten',
+    email: 'ktuten@example.com',
+    phone: '',
+    title: 'DON',
+    facilities: [
+      { facID: 'ADNH', roleTemplateId: 1 },
+      { facID: 'FRHOPE', roleTemplateId: 1 },
+      { facID: 'BEACH', roleTemplateId: 2 },
+    ],
+  },
+  {
+    displayName: 'Kris Osler',
+    email: 'kosler@example.com',
+    phone: '4405230137',
+    title: 'Wound Nurse',
+    facilities: [{ facID: 'PALMS', roleTemplateId: 1 }],
+  },
+  {
+    displayName: 'Kristie Campbell',
+    email: 'kcampbell@example.com',
+    phone: '',
+    title: null,
+    facilities: [
+      { facID: 'SUNC', roleTemplateId: 3 },
+      { facID: 'PEACH', roleTemplateId: 1 },
+    ],
+  },
+  {
+    displayName: 'Dana Mills',
+    email: 'dmills@example.com',
+    phone: '3525621177',
+    title: 'Administrator',
+    facilities: [],
+  },
+];
+
 /** Saved facility filters (web: /facilityfilters). Mutated by the mock POST/DELETE handlers. */
 export const mockSavedFilters: { id: number; name: string; facilityIds: string[] }[] = [
   { id: 1, name: 'Florida', facilityIds: ['BEACH', 'PALMS', 'SUNC'] },

@@ -80,6 +80,32 @@ export const ENDPOINTS = {
     filter: '/facilityfilters/:id',
   },
 
+  /** Account → Admin → Facility Users (web: /facility-users). Bodies match the web app. */
+  facilityUsers: {
+    /** GET ?search&pageNumber&pageSize -> { items, pageNumber, totalPages, totalCount } */
+    list: '/getusers',
+    /** GET ?email -> { facilities: [{ facID, facName, userRoles, roleTemplate, standardRoles }] } */
+    facilities: '/userfacilities',
+    /** GET ?entity=facility -> { roleTemplates: [{ roleTemplateId, templateName, userRoles }] } */
+    roleTemplates: '/roletemplates',
+    /** POST { email, displayName, phone (digits), Title, UserRole, entityId } */
+    editInfo: '/edituserinfo',
+    /** POST { entityID: facID, email, RoleTemplateId } — change the role at one facility */
+    editRole: '/edituser',
+    /** POST { email, entities: [{ entityID, userRole, roleTemplateId, userRoles }] } */
+    addFacilities: '/adduserfacilities',
+    /** POST { email, facID } */
+    removeFacility: '/removefacility',
+    /** GET ?email -> { exists, isDeleted, displayName, phone, title } — Add Facility User */
+    lookup: '/userlookup',
+    /**
+     * POST { displayName, email, phone (digits), Title, password, confirmPassword, faciID,
+     *        UserRole, RoleTemplateId, UserType: 'FacilityUser' } — first facility only;
+     * the rest are added with addFacilities, as the web does.
+     */
+    create: '/createuser',
+  },
+
   pharmacies: {
     list: '/pharmacies',
     users: '/getpharmacyusers',

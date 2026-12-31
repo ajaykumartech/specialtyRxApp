@@ -11,6 +11,8 @@ import {
   mockAppInfo,
   mockDashboardSummary,
   mockFacilities,
+  mockFacilityUsers,
+  mockRoleTemplates,
   mockSavedFilters,
 } from './data';
 
@@ -115,7 +117,11 @@ export const mockHandlers: Record<string, Handler> = {
   }),
 
   // ---------- facilities ----------
-  [`GET ${ENDPOINTS.facilities.list}`]: withAuth(() => ({ status: 200, data: mockFacilities })),
+  // userType decides who may manage facility users (pharmacy users can manage all)
+  [`GET ${ENDPOINTS.facilities.list}`]: withAuth(() => ({
+    status: 200,
+    data: mockFacilities.map((f) => ({ ...f, userType: 'pharmacyUser', userRoles: [] })),
+  })),
 
   [`GET ${ENDPOINTS.facilities.filters}`]: withAuth(() => ({
     status: 200,
@@ -172,6 +178,138 @@ export const mockHandlers: Record<string, Handler> = {
 
   // ---------- app ----------
   [`GET ${ENDPOINTS.app.info}`]: () => ({ status: 200, data: mockAppInfo }),
+
+  // ---------- facility users ----------
+  [`GET ${ENDPOINTS.facilityUsers.list}`]: withAuth(({ query }) => {
+    const term = String(query.search ?? '').toLowerCase();
+    const items = mockFacilityUsers
+      .filter((u) => !term || `${u.displayName} ${u.email} ${u.phone}`.toLowerCase().includes(term))
+      .map((u) => ({
+        userId: u.email,
+        displayName: u.displayName,
+        email: u.email,
+        phone: u.phone,
+        title: u.title,
+        isDeleted: false,
+        numberFacilities: u.facilities.length,
+        entityTypeAndRole: u.facilities.map((f) => ({
+          facid: f.facID,
+          userRole: roleOf(f.roleTemplateId),
+        })),
+      }));
+    return { status: 200, data: { items, pageNumber: 1, totalPages: 1, totalCount: items.length } };
+  }),
+
+  [`GET ${ENDPOINTS.facilityUsers.facilities}`]: withAuth(({ query }) => {
+    const user = mockFacilityUsers.find((u) => u.email === query.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    const facilities = user.facilities.map((f) => {
+      const template = mockRoleTemplates.find((t) => t.roleTemplateId === f.roleTemplateId);
+      return {
+        facID: f.facID,
+        facName: mockFacilities.find((m) => m.facID === f.facID)?.facName ?? f.facID,
+        userRoles: template?.userRoles ?? [],
+        roleTemplate: template ?? null,
+        standardRoles: [],
+      };
+    });
+    return { status: 200, data: { facilities } };
+  }),
+
+  [`GET ${ENDPOINTS.facilityUsers.roleTemplates}`]: withAuth(() => ({
+    status: 200,
+    data: { roleTemplates: mockRoleTemplates },
+  })),
+
+  [`POST ${ENDPOINTS.facilityUsers.editInfo}`]: withAuth(({ body }) => {
+    const user = mockFacilityUsers.find((u) => u.email === body.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    user.displayName = String(body.displayName ?? user.displayName);
+    user.phone = String(body.phone ?? user.phone);
+    user.title = body.Title == null ? user.title : String(body.Title);
+    return { status: 200, data: { message: 'User updated' } };
+  }),
+
+  [`POST ${ENDPOINTS.facilityUsers.editRole}`]: withAuth(({ body }) => {
+    const user = mockFacilityUsers.find((u) => u.email === body.email);
+    const facility = user?.facilities.find((f) => f.facID === body.entityID);
+    if (!facility) return { status: 404, data: { message: 'Facility not found for user.' } };
+    facility.roleTemplateId = Number(body.RoleTemplateId);
+    return { status: 200, data: { message: 'User role successfully changed' } };
+  }),
+
+  [`POST ${ENDPOINTS.facilityUsers.removeFacility}`]: withAuth(({ body }) => {
+    const user = mockFacilityUsers.find((u) => u.email === body.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    user.facilities = user.facilities.filter((f) => f.facID !== body.facID);
+    return { status: 200, data: { message: 'Removed' } };
+  }),
+
+  [`POST ${ENDPOINTS.facilityUsers.addFacilities}`]: withAuth(({ body }) => {
+    const user = mockFacilityUsers.find((u) => u.email === body.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    const entities = Array.isArray(body.entities)
+      ? (body.entities as Record<string, unknown>[])
+      : [];
+    for (const e of entities) {
+      if (!user.facilities.some((f) => f.facID === e.entityID)) {
+        user.facilities.push({
+          facID: String(e.entityID),
+          roleTemplateId: Number(e.roleTemplateId),
+        });
+      }
+    }
+    return { status: 200, data: { message: 'Added' } };
+  }),
+
+  [`GET ${ENDPOINTS.facilityUsers.lookup}`]: withAuth(({ query }) => {
+    const user = mockFacilityUsers.find(
+      (u) => u.email.toLowerCase() === String(query.email ?? '').toLowerCase(),
+    );
+    return {
+      status: 200,
+      data: user
+        ? {
+            exists: true,
+            isDeleted: false,
+            displayName: user.displayName,
+            phone: user.phone,
+            title: user.title,
+          }
+        : { exists: false },
+    };
+  }),
+
+  [`POST ${ENDPOINTS.facilityUsers.create}`]: withAuth(({ body }) => {
+    const email = String(body.email ?? '');
+    if (mockFacilityUsers.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+      return { status: 400, data: { message: 'A user with this email already exists.' } };
+    }
+    const template = mockRoleTemplates.find(
+      (t) => t.roleTemplateId === Number(body.RoleTemplateId),
+    );
+    mockFacilityUsers.push({
+      displayName: String(body.displayName ?? ''),
+      email,
+      phone: String(body.phone ?? ''),
+      title: body.Title == null ? null : String(body.Title),
+      facilities: [{ facID: String(body.faciID), roleTemplateId: template?.roleTemplateId ?? 1 }],
+    });
+    return { status: 200, data: { message: 'Facility user successfully created' } };
+  }),
+
+  [`GET ${ENDPOINTS.user.roles}`]: withAuth(({ query }) => ({
+    status: 200,
+    data: {
+      roles:
+        query.entity === 'facility'
+          ? [
+              { name: 'facilityUser', label: 'Facility User' },
+              { name: 'facilityAdmin', label: 'Facility Admin' },
+            ]
+          : [],
+    },
+  })),
 
   // ---------- alert lists ----------
   ...Object.fromEntries(
@@ -249,4 +387,8 @@ function facilityIdsOf(query: Record<string, unknown>): string[] {
   const raw = query.facilityIds;
   if (Array.isArray(raw)) return raw.map(String);
   return raw === undefined || raw === null || raw === '' ? [] : [String(raw)];
+}
+
+function roleOf(templateId: number) {
+  return mockRoleTemplates.find((t) => t.roleTemplateId === templateId)?.userRoles[0] ?? null;
 }

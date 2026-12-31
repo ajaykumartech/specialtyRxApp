@@ -3,7 +3,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { ComingSoon } from '@/components/ComingSoon';
 
 const TITLES: Record<string, string> = {
-  'facility-users': 'Facility Users',
   'pharmacy-users': 'Pharmacy Users',
   pharmacies: 'Pharmacies',
 };
