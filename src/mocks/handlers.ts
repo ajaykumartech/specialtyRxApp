@@ -6,6 +6,7 @@ import { ALERT_WIDGETS, ENDPOINTS } from '@/api/endpoints';
 
 import {
   mockAccounts,
+  mockAdmissionMeds,
   mockAlertRows,
   mockAppInfo,
   mockDashboardSummary,
@@ -191,7 +192,14 @@ export const mockHandlers: Record<string, Handler> = {
     if (!row) return { status: 404, data: { message: 'Alert not found.' } };
     return {
       status: 200,
-      data: { ...row, pharmName: 'Mock Pharmacy', alertReason: 'Mock reason' },
+      data: {
+        ...row,
+        pharmName: 'Mock Pharmacy',
+        alertReason: 'Mock reason',
+        ...(category === 'admissionMeds'
+          ? { admissionMedsDetailsList: mockAdmissionMeds(row.admissionMedsGroupID) }
+          : {}),
+      },
     };
   }),
 };

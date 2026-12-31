@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, type ScrollViewInstance } from 'react-native';
 
 import type { AlertCategoryId } from '@/api/endpoints';
@@ -16,18 +17,44 @@ type Props = {
 
 export function CategoryChips({ categories, selected, onSelect }: Props) {
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const offsets = useRef<Record<string, number>>({});
+  const chipLayouts = useRef<Record<string, { x: number; width: number }>>({});
+  const viewportWidth = useRef(0);
+  // once the user drags the row, late layout changes must not pull it back
+  const userScrolled = useRef(false);
 
-  useEffect(() => {
-    const x = offsets.current[selected];
-    if (x != null) scrollRef.current?.scrollTo({ x: Math.max(0, x - 16), animated: true });
-  }, [selected]);
+  const centerSelected = useCallback(
+    (animated: boolean) => {
+      const chip = chipLayouts.current[selected];
+      if (!chip || !viewportWidth.current || userScrolled.current) return;
+      const x = chip.x + chip.width / 2 - viewportWidth.current / 2;
+      scrollRef.current?.scrollTo({ x: Math.max(0, x), animated });
+    },
+    [selected],
+  );
+
+  // Runs when the screen gains focus and when the selection changes. On the first render nothing
+  // is measured yet, so the layout callbacks below do the initial scroll.
+  useFocusEffect(
+    useCallback(() => {
+      userScrolled.current = false;
+      centerSelected(true);
+    }, [centerSelected]),
+  );
 
   return (
     <ScrollView
       ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
+      onLayout={(e) => {
+        viewportWidth.current = e.nativeEvent.layout.width;
+        centerSelected(false);
+      }}
+      // chips get wider when their counts load
+      onContentSizeChange={() => centerSelected(false)}
+      onScrollBeginDrag={() => {
+        userScrolled.current = true;
+      }}
       contentContainerStyle={styles.container}>
       {categories.map((c) => {
         const active = c.id === selected;
@@ -35,7 +62,9 @@ export function CategoryChips({ categories, selected, onSelect }: Props) {
           <Pressable
             key={c.id}
             onLayout={(e) => {
-              offsets.current[c.id] = e.nativeEvent.layout.x;
+              const { x, width } = e.nativeEvent.layout;
+              chipLayouts.current[c.id] = { x, width };
+              if (active) centerSelected(false);
             }}
             onPress={() => onSelect(c.id)}
             accessibilityRole="tab"

@@ -25,11 +25,14 @@ import { AlertListItem } from '../components/AlertListItem';
 import { CategoryChips, type CategoryChip } from '../components/CategoryChips';
 import { useAlertList, useDebouncedValue } from '../hooks';
 import type { AlertItem } from '../schemas';
+import { useAlertListStore } from '../store';
 
 export function AlertListScreen() {
-  const params = useLocalSearchParams<{ category?: string; search?: string }>();
+  // the param only matters for links that open this screen directly
+  const params = useLocalSearchParams<{ category?: string }>();
+  const { category: picked, search, openCount } = useAlertListStore();
   const visible = useVisibleAlertCategories();
-  const requested = visible.find((id) => id === params.category);
+  const requested = visible.find((id) => id === (picked ?? params.category));
   // fall back to the first allowed category
   const category: AlertCategoryId | undefined = requested ?? visible[0];
 
@@ -45,15 +48,8 @@ export function AlertListScreen() {
       </View>
     );
   }
-  // keyed on the search so a new search from the dashboard replaces the old one
-  return (
-    <AlertList
-      key={params.search ?? ''}
-      category={category}
-      visible={visible}
-      initialSearch={params.search}
-    />
-  );
+  // keyed so each open from the dashboard replaces the old search and scroll position
+  return <AlertList key={openCount} category={category} visible={visible} initialSearch={search} />;
 }
 
 function AlertList({
@@ -93,9 +89,7 @@ function AlertList({
     }));
   }, [summary, visible]);
 
-  const selectCategory = useCallback((id: AlertCategoryId) => {
-    router.setParams({ category: id });
-  }, []);
+  const selectCategory = useAlertListStore((s) => s.setCategory);
 
   const onEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();

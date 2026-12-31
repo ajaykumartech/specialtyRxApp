@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { useAlertListStore } from '@/features/alerts/store';
 import { isExpired, userSchema, type Session, type User } from '@/features/auth/schemas';
 import { useFacilityFilter } from '@/features/facilities/store';
 import { secureStorage } from '@/services/secureStorage';
@@ -52,6 +53,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     await secureStorage.clearSession();
     // Like the web app: the next user starts without a facility filter.
     await useFacilityFilter.getState().reset();
+    useAlertListStore.getState().reset();
     set({ user: null, isAuthenticated: false });
   },
 }));

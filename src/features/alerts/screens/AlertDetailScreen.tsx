@@ -8,10 +8,12 @@ import { SettingsRow, SettingsSection } from '@/components/settings/SettingsList
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { colors, radius } from '@/theme/colors';
 
+import { AdmissionMedsSection } from '../components/AdmissionMedsSection';
 import { formatAlertDate, formatFieldValue, formatPrice } from '../format';
 import { useAlertDetail } from '../hooks';
 import { isFieldHidden } from '../hiddenFields';
 import {
+  admissionMeds,
   alertComments,
   extraFields,
   pinnedField,
@@ -70,12 +72,6 @@ function AlertDetail({
               <Text style={styles.inlineText}>Loading full details…</Text>
             </View>
           )}
-          {!isFullRecord && isError && !isFetching && (
-            <View style={styles.inline}>
-              <Text style={styles.inlineText}>Showing details from the list.</Text>
-              <Button title="Retry" variant="link" onPress={() => refetch()} />
-            </View>
-          )}
 
           <Details item={item} category={category} />
         </ScrollView>
@@ -111,10 +107,13 @@ function Details({ item, category }: { item: AlertItem; category: AlertCategoryI
   };
   const nursingStation = pinned('nursingStation');
   const alertUpdate = pinned('alertUpdate');
-  const sig = pinned('sig') ?? { key: 'sig', label: 'Directions', value: '—' };
-  const price = formatPrice(item.price);
+  const sig = pinned('sig');
+  const price = isFieldHidden(category, 'ttlPrice') ? undefined : formatPrice(item.price);
   const comments = alertComments(item.raw);
+  const meds = admissionMeds(item.raw);
   const moreFields = extraFields(item.raw).filter((field) => !isFieldHidden(category, field.key));
+  const hasMoreDetails =
+    !!item.drugName || !!price || !!sig || moreFields.length > 0 || comments.length > 0;
   return (
     <>
       <SettingsSection title="ALERT">
@@ -131,30 +130,34 @@ function Details({ item, category }: { item: AlertItem; category: AlertCategoryI
         {!!created && <SettingsRow caption="Created" title={created} />}
       </SettingsSection>
 
-      <SettingsSection title="MORE DETAILS">
-        {!!item.drugName && (
-          <SettingsRow caption="Drug label name" title={item.drugName} titleLines={0} />
-        )}
-        {!!price && <SettingsRow caption="Price" title={price} />}
-        <SettingsRow caption={sig.label} title={sig.value} titleLines={0} />
-        {moreFields.map((field) => (
-          <SettingsRow
-            key={field.key}
-            caption={field.label}
-            title={formatFieldValue(field.value)}
-          />
-        ))}
-        {comments.length > 0 && <SettingsRow title="Comments" value={String(comments.length)} />}
-        {comments.map((comment) => (
-          <SettingsRow
-            key={comment.id}
-            caption={comment.reason}
-            title={comment.text}
-            subtitle={formatAlertDate(comment.loggedAt)}
-            titleLines={0}
-          />
-        ))}
-      </SettingsSection>
+      {meds.length > 0 && <AdmissionMedsSection meds={meds} />}
+
+      {hasMoreDetails && (
+        <SettingsSection title="MORE DETAILS">
+          {!!item.drugName && (
+            <SettingsRow caption="Drug label name" title={item.drugName} titleLines={0} />
+          )}
+          {!!price && <SettingsRow caption="Price" title={price} />}
+          {!!sig && <SettingsRow caption={sig.label} title={sig.value} titleLines={0} />}
+          {moreFields.map((field) => (
+            <SettingsRow
+              key={field.key}
+              caption={field.label}
+              title={formatFieldValue(field.value)}
+            />
+          ))}
+          {comments.length > 0 && <SettingsRow title="Comments" value={String(comments.length)} />}
+          {comments.map((comment) => (
+            <SettingsRow
+              key={comment.id}
+              caption={comment.reason}
+              title={comment.text}
+              subtitle={formatAlertDate(comment.loggedAt)}
+              titleLines={0}
+            />
+          ))}
+        </SettingsSection>
+      )}
     </>
   );
 }

@@ -13,11 +13,13 @@ import {
 } from 'react-native';
 
 import { getErrorMessage } from '@/api/errors';
+import type { AlertCategoryId } from '@/api/endpoints';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useVisibleAlertCategories } from '@/features/auth/permissions';
 import { useDebouncedValue } from '@/features/alerts/hooks';
+import { useAlertListStore } from '@/features/alerts/store';
 import { useAppliedFacilityFilter, useFacilityScopeLabel } from '@/features/facilities/hooks';
 import { colors, radius } from '@/theme/colors';
 
@@ -30,6 +32,7 @@ import { forVisibleCategories } from '../schemas';
 export function DashboardScreen() {
   const [search, setSearch] = useState('');
   const [hideResolved, setHideResolved] = useState(true);
+  const openAlertList = useAlertListStore((s) => s.open);
   const {
     data: rawSummary,
     isPending,
@@ -201,16 +204,11 @@ export function DashboardScreen() {
             )}
             <AlertCategoryGrid
               categories={(shown ?? data).alertCategories}
-              onPressCategory={(category) =>
-                router.push({
-                  pathname: '/alerts',
-                  // carry the search over so the list shows the same matches
-                  params: {
-                    category: category.id,
-                    ...(isSearching ? { search: activeSearch } : {}),
-                  },
-                })
-              }
+              onPressCategory={(category) => {
+                // carry the search over so the list shows the same matches
+                openAlertList(category.id as AlertCategoryId, activeSearch);
+                router.push('/alerts');
+              }}
             />
           </>
         ) : null}

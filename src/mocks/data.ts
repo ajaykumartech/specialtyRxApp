@@ -136,3 +136,18 @@ export function mockAlertRows(category: string, count: number) {
     };
   });
 }
+
+/** Meds of one admission alert (`admissionMedsDetailsList` in the detail response). */
+export function mockAdmissionMeds(admissionMedsGroupID: number) {
+  return FAKE_DRUGS.map((drugLabelName, i) => ({
+    _internalID: admissionMedsGroupID * 100 + i,
+    admissionMedsGroupID,
+    drugLabelName,
+    rxNo: 500000000 + i,
+    dispenseDt: '2026-10-17T00:00:00.0000000+00:00',
+    daysSupply: i % 2 ? 30 : 16,
+    ttlPrice: 23.86 + i * 14.5,
+    isHouseStock: i % 3 === 2 ? 'Y' : 'N',
+    oss: i % 2 === 0,
+  }));
+}

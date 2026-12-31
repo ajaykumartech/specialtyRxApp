@@ -267,6 +267,60 @@ export function alertComments(raw: ApiAlert): AlertComment[] {
   });
 }
 
+// a field of an unexpected type is dropped, never the whole med
+const admissionMedSchema = z.looseObject({
+  _internalID: z.number().nullish().catch(undefined),
+  drugLabelName: z.string().nullish().catch(undefined),
+  rxNo: z.number().nullish().catch(undefined),
+  dispenseDt: z.string().nullish().catch(undefined),
+  daysSupply: z.number().nullish().catch(undefined),
+  ttlPrice: z.number().nullish().catch(undefined),
+  /** 'Y' | 'N' */
+  isHouseStock: z.unknown().optional(),
+  /** the web's "Med available in Ebox or Cubex" */
+  oss: z.unknown().optional(),
+});
+
+export type AdmissionMed = {
+  id: string;
+  drugName: string;
+  rxNo?: number;
+  dispensedOn?: string;
+  daysSupply?: number;
+  price?: number;
+  isHouseStock?: boolean;
+  isInEboxOrCubex?: boolean;
+};
+
+function toFlag(value: unknown): boolean | undefined {
+  if (value === true || value === 'Y') return true;
+  if (value === false || value === 'N') return false;
+  return undefined;
+}
+
+/** Meds from an admission alert's `admissionMedsDetailsList`; empty for other alerts. */
+export function admissionMeds(raw: ApiAlert): AdmissionMed[] {
+  const list = raw.admissionMedsDetailsList;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((row, index) => {
+    const parsed = admissionMedSchema.safeParse(row);
+    if (!parsed.success) return [];
+    const med = parsed.data;
+    return [
+      {
+        id: String(med._internalID ?? `med-${index}`),
+        drugName: med.drugLabelName?.trim() || 'Unknown medication',
+        rxNo: med.rxNo ?? undefined,
+        dispensedOn: med.dispenseDt ?? undefined,
+        daysSupply: med.daysSupply ?? undefined,
+        price: med.ttlPrice ?? undefined,
+        isHouseStock: toFlag(med.isHouseStock),
+        isInEboxOrCubex: toFlag(med.oss),
+      },
+    ];
+  });
+}
+
 function labelFor(key: string) {
   const words = key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')

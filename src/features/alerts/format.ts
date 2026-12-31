@@ -1,6 +1,10 @@
-// Hermes can't parse 7 fractional digits
+// The API sends date-only fields (due date, last fill, ...) as midnight, with or without +00:00
+const MIDNIGHT = /T00:00(:00(\.0+)?)?(Z|\+00:00)?$/;
+
 export function formatAlertDate(value?: string) {
   if (!value) return undefined;
+  if (MIDNIGHT.test(value)) return formatDateOnly(value);
+  // Hermes can't parse 7 fractional digits
   const date = new Date(value.replace(/(\.\d{3})\d+/, '$1'));
   if (Number.isNaN(date.getTime())) return undefined;
   try {
@@ -34,4 +38,10 @@ export function formatCount(value: number) {
 export function formatFieldValue(value: string) {
   if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return formatAlertDate(value) ?? value;
   return value;
+}
+
+/** Calendar date as MM/DD/YYYY, read from the string so time zones can't shift the day. */
+export function formatDateOnly(value?: string) {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[2]}/${match[3]}/${match[1]}` : undefined;
 }
