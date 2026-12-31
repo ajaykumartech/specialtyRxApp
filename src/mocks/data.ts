@@ -162,49 +162,6 @@ export const mockFacilityUsers: {
   },
 ];
 
-export const mockPharmacies = [
-  { pharmID: 'SRXFL', pharmName: 'SpecialtyRx Florida' },
-  { pharmID: 'SRXNJ', pharmName: 'SpecialtyRx New Jersey' },
-  { pharmID: 'SRXNY', pharmName: 'SpecialtyRx New York' },
-];
-
-/** Pharmacy role templates (web: GET /roletemplates?entity=pharmacy). */
-export const mockPharmacyRoleTemplates = [
-  { roleTemplateId: 11, templateName: 'Pharmacist', userRoles: ['pharmacist'] },
-  { roleTemplateId: 12, templateName: 'Pharmacy Admin', userRoles: ['pharmacyAdmin'] },
-  { roleTemplateId: 13, templateName: 'Technician', userRoles: ['technician'] },
-];
-
-/**
- * Pharmacy users (web: GET /getpharmacyusers) and their pharmacies (GET /userpharmacies?email).
- * Mutated by the mock POST handlers so edits show up.
- */
-export const mockPharmacyUsers: {
-  displayName: string;
-  email: string;
-  phone: string;
-  title: string | null;
-  pharmacies: { pharmID: string; roleTemplateId: number }[];
-}[] = [
-  {
-    displayName: 'Maria Lopez',
-    email: 'mlopez@srxltc.com',
-    phone: '9545550142',
-    title: 'Pharmacist',
-    pharmacies: [
-      { pharmID: 'SRXFL', roleTemplateId: 11 },
-      { pharmID: 'SRXNJ', roleTemplateId: 11 },
-    ],
-  },
-  {
-    displayName: 'Tom Becker',
-    email: 'tbecker@srxltc.com',
-    phone: '',
-    title: null,
-    pharmacies: [{ pharmID: 'SRXNY', roleTemplateId: 12 }],
-  },
-];
-
 /** Saved facility filters (web: /facilityfilters). Mutated by the mock POST/DELETE handlers. */
 export const mockSavedFilters: { id: number; name: string; facilityIds: string[] }[] = [
   { id: 1, name: 'Florida', facilityIds: ['BEACH', 'PALMS', 'SUNC'] },
