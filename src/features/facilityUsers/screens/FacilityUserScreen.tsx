@@ -25,7 +25,6 @@ import { RoleTemplatePicker } from '@/features/shared/components/RoleTemplatePic
 import {
   useCachedFacilityUser,
   useChangeRole,
-  useDeleteFacilityUser,
   useEditUserInfo,
   useManageAccess,
   useRemoveFacility,
@@ -33,6 +32,7 @@ import {
   useUserActions,
   useUserFacilities,
 } from '../hooks';
+import { UserActionsMenu } from '../components/UserActionsMenu';
 import type { FacilityUser, RoleTemplate, UserFacility } from '../schemas';
 
 /** A facility user's details and facilities (web: Facility Users → View Facilities). */
@@ -52,10 +52,33 @@ export function FacilityUserScreen() {
   const actions = useUserActions(user);
   // Web: "Update User" needs canAddFacilityToUser, otherwise the dialog is "View Facilities"
   const canEdit = access.canEditUser && actions.canUpdate;
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Reset password, settings and delete need the user's id, which comes from the list
+  const hasMenu =
+    !!cached && (actions.canResetPassword || actions.canEditSettings || actions.canDelete);
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title={user.name} subtitle={email} compactSubtitle />
+      <ScreenHeader
+        title={user.name}
+        subtitle={email}
+        compactSubtitle
+        right={
+          hasMenu ? (
+            <Pressable
+              onPress={() => setMenuOpen(true)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={`Actions for ${user.name}`}>
+              <Icon
+                name={{ ios: 'ellipsis.circle', android: 'more_vert' }}
+                size={22}
+                color="#FFFFFF"
+              />
+            </Pressable>
+          ) : undefined
+        }
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -102,100 +125,14 @@ export function FacilityUserScreen() {
               }
             />
           )}
-
-          {/* Reset password, settings and delete need the user's id from the list */}
-          {!!cached && (
-            <UserActionsSection
-              user={cached}
-              actions={actions}
-              facilityCount={facilities.data?.length ?? cached.facilityCount ?? 0}
-            />
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <UserActionsMenu
+        user={menuOpen && cached ? cached : null}
+        onClose={() => setMenuOpen(false)}
+        onDeleted={() => router.back()}
+      />
     </View>
-  );
-}
-
-/** Web row menu: Reset Password, Edit User Settings, Delete User. */
-function UserActionsSection({
-  user,
-  actions,
-  facilityCount,
-}: {
-  user: FacilityUser;
-  actions: ReturnType<typeof useUserActions>;
-  facilityCount: number;
-}) {
-  const remove = useDeleteFacilityUser(user);
-  if (!actions.canResetPassword && !actions.canEditSettings && !actions.canDelete) return null;
-  const params = { email: user.email, name: user.name };
-
-  const onDelete = () =>
-    Alert.alert(
-      'Delete user?',
-      `Are you sure you want to delete ${user.name}?` +
-        (facilityCount > 0
-          ? ` Deleting this user will also remove them from ${facilityCount} ${
-              facilityCount === 1 ? 'facility' : 'facilities'
-            }.`
-          : ''),
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () =>
-            remove.mutate(undefined, {
-              onSuccess: () => {
-                Alert.alert('User deleted', `${user.name} was deleted.`);
-                router.back();
-              },
-              onError: (e) =>
-                Alert.alert('Could not delete the user', getErrorMessage(e, 'Please try again.')),
-            }),
-        },
-      ],
-    );
-
-  return (
-    <SettingsSection title="ACTIONS">
-      {actions.canResetPassword && (
-        <SettingsRow
-          title="Reset Password"
-          subtitle={
-            actions.resetPasswordDisabled ? 'Only this user’s admin can reset it' : undefined
-          }
-          icon={{ ios: 'key.fill', android: 'key' }}
-          disabled={actions.resetPasswordDisabled}
-          onPress={
-            actions.resetPasswordDisabled
-              ? undefined
-              : () =>
-                  router.push({ pathname: '/account/admin/facility-users/reset-password', params })
-          }
-        />
-      )}
-      {actions.canEditSettings && (
-        <SettingsRow
-          title="Edit User Settings"
-          subtitle="Alert widgets on their dashboard"
-          icon={{ ios: 'slider.horizontal.3', android: 'tune' }}
-          onPress={() =>
-            router.push({ pathname: '/account/admin/facility-users/user-settings', params })
-          }
-        />
-      )}
-      {actions.canDelete && (
-        <SettingsRow
-          title={remove.isPending ? 'Deleting…' : 'Delete User'}
-          icon={{ ios: 'trash.fill', android: 'delete' }}
-          disabled={remove.isPending}
-          onPress={remove.isPending ? undefined : onDelete}
-          showChevron={false}
-        />
-      )}
-    </SettingsSection>
   );
 }
 

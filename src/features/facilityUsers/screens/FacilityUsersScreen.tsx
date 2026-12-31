@@ -19,6 +19,7 @@ import { colors, radius } from '@/theme/colors';
 
 import { useDebouncedValue } from '@/features/alerts/hooks';
 
+import { UserActionsMenu } from '../components/UserActionsMenu';
 import { useFacilityUsers, useManageAccess } from '../hooks';
 import type { FacilityUser } from '../schemas';
 
@@ -51,6 +52,7 @@ export function FacilityUsersScreen() {
     );
   }, [active, searching, data, term]);
   const { managed } = useManageAccess();
+  const [menuUser, setMenuUser] = useState<FacilityUser | null>(null);
 
   const header = (
     <View style={styles.controls}>
@@ -143,7 +145,7 @@ export function FacilityUsersScreen() {
       <FlatList
         data={results}
         keyExtractor={(u) => u.id}
-        renderItem={({ item }) => <UserRow user={item} />}
+        renderItem={({ item }) => <UserRow user={item} onMenu={() => setMenuUser(item)} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         keyboardShouldPersistTaps="handled"
@@ -158,11 +160,12 @@ export function FacilityUsersScreen() {
           />
         }
       />
+      <UserActionsMenu user={menuUser} onClose={() => setMenuUser(null)} showOpen />
     </View>
   );
 }
 
-function UserRow({ user }: { user: FacilityUser }) {
+function UserRow({ user, onMenu }: { user: FacilityUser; onMenu: () => void }) {
   const count = user.facilityCount;
   return (
     <Pressable
@@ -194,11 +197,18 @@ function UserRow({ user }: { user: FacilityUser }) {
           <Text style={styles.countText}>{count}</Text>
         </View>
       )}
-      <Icon
-        name={{ ios: 'chevron.right', android: 'chevron_right' }}
-        size={14}
-        color={colors.textMuted}
-      />
+      <Pressable
+        onPress={onMenu}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Actions for ${user.name}`}
+        style={({ pressed }) => [styles.more, pressed && styles.morePressed]}>
+        <Icon
+          name={{ ios: 'ellipsis', android: 'more_horiz' }}
+          size={18}
+          color={colors.textSecondary}
+        />
+      </Pressable>
     </Pressable>
   );
 }
@@ -245,6 +255,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   pressed: { opacity: 0.7 },
+  more: { padding: 8, marginRight: -8, borderRadius: radius.pill },
+  morePressed: { backgroundColor: colors.surfaceMuted },
   texts: { flex: 1, gap: 2 },
   name: { fontSize: 15, fontWeight: '600', color: colors.text },
   detail: { fontSize: 13, color: colors.textSecondary },

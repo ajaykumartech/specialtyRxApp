@@ -78,7 +78,7 @@ export function useManageAccess(email?: string) {
 }
 
 /** Which row-menu actions the signed-in user has for `user` (same checks as the web). */
-export function useUserActions(user: FacilityUser) {
+export function useUserActions(user: FacilityUser | null | undefined) {
   const me = useAuthStore((s) => s.user?.email);
   const { data: mine = [] } = useQuery({
     queryKey: facilityUserKeys.managed,
@@ -86,7 +86,12 @@ export function useUserActions(user: FacilityUser) {
     staleTime: 10 * 60_000,
   });
   return useMemo(
-    () => userActionsFor(user, mine, !!me && me.toLowerCase() === user.email.toLowerCase()),
+    () =>
+      userActionsFor(
+        user ?? { facilityRoles: [] },
+        mine,
+        !!user && !!me && me.toLowerCase() === user.email.toLowerCase(),
+      ),
     [user, mine, me],
   );
 }
@@ -98,11 +103,11 @@ export function useResetUserPassword(user: FacilityUser) {
   });
 }
 
-export function useDeleteFacilityUser(user: FacilityUser) {
+export function useDeleteFacilityUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => facilityUsersApi.deleteUser(user),
-    onSuccess: () => {
+    mutationFn: (user: FacilityUser) => facilityUsersApi.deleteUser(user),
+    onSuccess: (_, user) => {
       // Drop them from every cached list right away, then refetch
       queryClient.setQueriesData<{ users: FacilityUser[] }>(
         { queryKey: ['facility-users', 'list'] },
