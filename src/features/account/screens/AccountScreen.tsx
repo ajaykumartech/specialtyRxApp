@@ -64,16 +64,6 @@ export function AccountScreen() {
               icon={{ ios: 'building.2.fill', android: 'apartment' }}
               onPress={go('/account/admin/facility-users')}
             />
-            <SettingsRow
-              title="Pharmacy Users"
-              icon={{ ios: 'person.2.fill', android: 'group' }}
-              onPress={go('/account/admin/pharmacy-users')}
-            />
-            <SettingsRow
-              title="Pharmacies"
-              icon={{ ios: 'cross.case.fill', android: 'local_pharmacy' }}
-              onPress={go('/account/admin/pharmacies')}
-            />
           </SettingsSection>
         )}
 
