@@ -13,12 +13,23 @@ type Props = {
   onClose: () => void;
   /** List rows: first item opens the user (web: Update User / View Facilities) */
   showOpen?: boolean;
+  /** User screen: Update User switches it to the edit controls */
+  onUpdate?: () => void;
+  /** Reset password, settings and delete need the user's id from the list */
+  accountActions?: boolean;
   /** Called after the user was deleted (the user screen goes back) */
   onDeleted?: () => void;
 };
 
 /** The web's Facility Users "…" menu. Items follow the signed-in user's permissions. */
-export function UserActionsMenu({ user, onClose, showOpen = false, onDeleted }: Props) {
+export function UserActionsMenu({
+  user,
+  onClose,
+  showOpen = false,
+  onUpdate,
+  accountActions = true,
+  onDeleted,
+}: Props) {
   const actions = useUserActions(user);
   const access = useManageAccess(user?.email);
   const remove = useDeleteFacilityUser();
@@ -36,9 +47,21 @@ export function UserActionsMenu({ user, onClose, showOpen = false, onDeleted }: 
         icon: canUpdate
           ? { ios: 'person.crop.circle.badge.checkmark', android: 'manage_accounts' }
           : { ios: 'eye', android: 'visibility' },
-        onPress: () => router.push({ pathname: '/account/admin/facility-users/user', params }),
+        onPress: () =>
+          router.push({
+            pathname: '/account/admin/facility-users/user',
+            params: canUpdate ? { ...params, edit: '1' } : params,
+          }),
+      });
+    } else if (onUpdate && canUpdate) {
+      list.push({
+        key: 'update',
+        label: 'Update User',
+        icon: { ios: 'person.crop.circle.badge.checkmark', android: 'manage_accounts' },
+        onPress: onUpdate,
       });
     }
+    if (!accountActions) return list;
     if (actions.canResetPassword) {
       list.push({
         key: 'reset',

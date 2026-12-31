@@ -87,7 +87,7 @@ export function AddFacilityUserScreen() {
               onPress={() =>
                 router.replace({
                   pathname: '/account/admin/facility-users/user',
-                  params: { email: typed, name: found.name ?? typed },
+                  params: { email: typed, name: found.name ?? typed, edit: '1' },
                 })
               }
               accessibilityRole="button"
@@ -169,7 +169,7 @@ function CreateForm({ email }: { email: string }) {
           Alert.alert('User created', `${displayName.trim()} can now sign in with ${email}.`);
           router.replace({
             pathname: '/account/admin/facility-users/user',
-            params: { email, name: displayName.trim() },
+            params: { email, name: displayName.trim(), edit: '1' },
           });
         },
         onError: (e) =>

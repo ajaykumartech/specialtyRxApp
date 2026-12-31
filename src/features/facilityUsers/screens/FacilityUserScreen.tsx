@@ -35,9 +35,16 @@ import {
 import { UserActionsMenu } from '../components/UserActionsMenu';
 import type { FacilityUser, RoleTemplate, UserFacility } from '../schemas';
 
-/** A facility user's details and facilities (web: Facility Users → View Facilities). */
+/**
+ * A facility user's details and facilities. Opens read-only like the web's View Facilities;
+ * Update User (header menu, or the list's menu with `edit=1`) switches to the edit controls.
+ */
 export function FacilityUserScreen() {
-  const { email = '', name } = useLocalSearchParams<{ email: string; name?: string }>();
+  const {
+    email = '',
+    name,
+    edit,
+  } = useLocalSearchParams<{ email: string; name?: string; edit?: string }>();
   const cached = useCachedFacilityUser(email);
   const access = useManageAccess(email);
   const facilities = useUserFacilities(email);
@@ -51,11 +58,14 @@ export function FacilityUserScreen() {
   };
   const actions = useUserActions(user);
   // Web: "Update User" needs canAddFacilityToUser, otherwise the dialog is "View Facilities"
-  const canEdit = access.canEditUser && actions.canUpdate;
+  const canUpdate = access.canEditUser && actions.canUpdate;
+  const [editRequested, setEditRequested] = useState(edit === '1');
+  const editing = canUpdate && editRequested;
   const [menuOpen, setMenuOpen] = useState(false);
   // Reset password, settings and delete need the user's id, which comes from the list
-  const hasMenu =
+  const hasAccountActions =
     !!cached && (actions.canResetPassword || actions.canEditSettings || actions.canDelete);
+  const hasMenu = (canUpdate && !editing) || hasAccountActions;
 
   return (
     <View style={styles.screen}>
@@ -64,7 +74,15 @@ export function FacilityUserScreen() {
         subtitle={email}
         compactSubtitle
         right={
-          hasMenu ? (
+          editing ? (
+            <Pressable
+              onPress={() => setEditRequested(false)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Done editing">
+              <Text style={styles.done}>Done</Text>
+            </Pressable>
+          ) : hasMenu ? (
             <Pressable
               onPress={() => setMenuOpen(true)}
               hitSlop={12}
@@ -92,7 +110,7 @@ export function FacilityUserScreen() {
               tintColor={colors.primary}
             />
           }>
-          {canEdit ? <ProfileForm user={user} /> : <ProfileView user={user} />}
+          {editing ? <ProfileForm user={user} /> : <ProfileView user={user} />}
 
           {facilities.isPending ? (
             <ActivityIndicator style={styles.loader} color={colors.primary} />
@@ -109,11 +127,11 @@ export function FacilityUserScreen() {
               userName={user.name}
               facilities={facilities.data ?? []}
               templates={templates}
-              canManage={(facId) => canEdit && access.canManage(facId)}
+              canManage={(facId) => editing && access.canManage(facId)}
             />
           )}
 
-          {canEdit && (
+          {editing && (
             <Button
               title="Add facilities"
               variant="secondary"
@@ -128,8 +146,10 @@ export function FacilityUserScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
       <UserActionsMenu
-        user={menuOpen && cached ? cached : null}
+        user={menuOpen ? user : null}
         onClose={() => setMenuOpen(false)}
+        onUpdate={editing ? undefined : () => setEditRequested(true)}
+        accountActions={!!cached}
         onDeleted={() => router.back()}
       />
     </View>
@@ -360,5 +380,6 @@ const styles = StyleSheet.create({
   roleText: { fontSize: 13, color: colors.textSecondary },
   roleTextEditable: { color: colors.primary, fontWeight: '600' },
   trash: { padding: 6 },
+  done: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
   pressed: { opacity: 0.6 },
 });
