@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandSwitch, SettingsRow, SettingsSection } from '@/components/settings/SettingsList';
+import { useAccess } from '@/features/auth/access';
 import { useBiometricSupport } from '@/features/auth/hooks';
 import { BIOMETRIC_LABEL } from '@/services/biometrics';
 import { useAuthStore } from '@/store/authStore';
@@ -28,6 +29,8 @@ export function AccountScreen() {
   const biometricsUsable = !!biometrics?.hasHardware && !!biometrics.isEnrolled;
   const label = biometrics?.label ?? BIOMETRIC_LABEL;
   const go = (href: Href) => () => router.push(href);
+  // Facility users get no admin tools (client rule)
+  const access = useAccess();
 
   return (
     <View style={styles.screen}>
@@ -54,23 +57,25 @@ export function AccountScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title="ADMIN">
-          <SettingsRow
-            title="Facility Users"
-            icon={{ ios: 'building.2.fill', android: 'apartment' }}
-            onPress={go('/account/admin/facility-users')}
-          />
-          <SettingsRow
-            title="Pharmacy Users"
-            icon={{ ios: 'person.2.fill', android: 'group' }}
-            onPress={go('/account/admin/pharmacy-users')}
-          />
-          <SettingsRow
-            title="Pharmacies"
-            icon={{ ios: 'cross.case.fill', android: 'local_pharmacy' }}
-            onPress={go('/account/admin/pharmacies')}
-          />
-        </SettingsSection>
+        {access.canAdminister && (
+          <SettingsSection title="ADMIN">
+            <SettingsRow
+              title="Facility Users"
+              icon={{ ios: 'building.2.fill', android: 'apartment' }}
+              onPress={go('/account/admin/facility-users')}
+            />
+            <SettingsRow
+              title="Pharmacy Users"
+              icon={{ ios: 'person.2.fill', android: 'group' }}
+              onPress={go('/account/admin/pharmacy-users')}
+            />
+            <SettingsRow
+              title="Pharmacies"
+              icon={{ ios: 'cross.case.fill', android: 'local_pharmacy' }}
+              onPress={go('/account/admin/pharmacies')}
+            />
+          </SettingsSection>
+        )}
 
         <SettingsSection title="MOBILE & SECURITY">
           <SettingsRow

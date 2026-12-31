@@ -12,7 +12,7 @@ export const accountApi = {
   async getProfile() {
     const { data } = await apiClient.get(ENDPOINTS.account.profile);
     const res = tokenInfoResponseSchema.parse(data);
-    return toUser(res.userInfo, res.roles);
+    return toUser(res.userInfo, res.roles, res.entitiesAndRoles);
   },
 
   // /edituserinfo doesn't check the current password, so confirm it with /login first

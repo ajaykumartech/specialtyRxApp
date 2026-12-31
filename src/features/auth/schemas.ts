@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { pick, type Row } from '@/api/loose';
+
 export const userSchema = z.object({
   id: z.string(),
   fullName: z.string(),
@@ -44,6 +46,8 @@ export const loginResponseSchema = z.object({
   refreshToken: z.string().optional(),
   userInfo: apiUserInfoSchema,
   roles: z.array(apiRoleSchema).default([]),
+  /** The user's facilities/pharmacies and role at each (also on /tokeninfo) */
+  entitiesAndRoles: z.unknown().optional(),
 });
 
 /** /loginWithToken: the web app only reads `token`; the rest may or may not be present. */
@@ -55,6 +59,7 @@ export const tokenExchangeResponseSchema = z.looseObject({
 export const tokenInfoResponseSchema = z.object({
   userInfo: apiUserInfoSchema,
   roles: z.array(apiRoleSchema).default([]),
+  entitiesAndRoles: z.unknown().optional(),
 });
 
 export type ApiUserInfo = z.infer<typeof apiUserInfoSchema>;
@@ -79,14 +84,40 @@ function toSettings(settings: ApiUserInfo['userSettings']) {
   );
 }
 
-export function toUser(u: ApiUserInfo, roles: readonly ApiRole[] = []): User {
+/**
+ * Facility ids from entitiesAndRoles (e.g. [{ entityType: 'facility', entityID: 'ADNH', role }]).
+ * Entries for pharmacies are skipped. Field names are read loosely.
+ */
+export function facilityIdsOf(entitiesAndRoles: unknown): string[] {
+  if (!Array.isArray(entitiesAndRoles)) return [];
+  const ids = entitiesAndRoles.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const row = entry as Row;
+    const type = pick(row, ['entityType', 'type'])?.toLowerCase();
+    if (type && !type.includes('facil')) return [];
+    const id = pick(row, [
+      'facid',
+      'facID',
+      'facilityID',
+      ...(type ? ['entityID', 'entityId'] : []),
+    ]);
+    return id ? [id] : [];
+  });
+  return [...new Set(ids)];
+}
+
+export function toUser(
+  u: ApiUserInfo,
+  roles: readonly ApiRole[] = [],
+  entitiesAndRoles?: unknown,
+): User {
   return {
     id: u.userId,
     fullName: u.displayName,
     email: u.email,
     phone: u.phone || undefined,
     title: u.userTitle || undefined,
-    facilities: [],
+    facilities: facilityIdsOf(entitiesAndRoles),
     roles: u.userRole,
     userType: u.userType,
     permissions: grantedPermissions(roles),
@@ -99,7 +130,7 @@ export function toSession(res: LoginResponse): Session {
     accessToken: res.token,
     refreshToken: res.refreshToken,
     expiresAt: res.expiration,
-    user: toUser(res.userInfo, res.roles),
+    user: toUser(res.userInfo, res.roles, res.entitiesAndRoles),
   };
 }
 

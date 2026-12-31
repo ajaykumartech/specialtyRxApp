@@ -37,7 +37,7 @@ export const authApi = {
     return {
       accessToken: res.token,
       expiresAt: res.expiration ?? jwtExpiry(res.token),
-      user: toUser(profile.userInfo, profile.roles),
+      user: toUser(profile.userInfo, profile.roles, profile.entitiesAndRoles),
     };
   },
 
