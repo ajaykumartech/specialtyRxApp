@@ -20,8 +20,8 @@ import { TextField } from '@/components/TextField';
 import { useDebouncedValue } from '@/features/alerts/hooks';
 import { colors, radius } from '@/theme/colors';
 
-import { OptionPicker } from '../components/OptionPicker';
-import { RoleTemplatePicker } from '../components/RoleTemplatePicker';
+import { OptionPicker } from '@/features/shared/components/OptionPicker';
+import { RoleTemplatePicker } from '@/features/shared/components/RoleTemplatePicker';
 import {
   useCreateFacilityUser,
   useFacilityRoles,

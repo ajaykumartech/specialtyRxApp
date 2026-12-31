@@ -1,4 +1,4 @@
-import type { RoleTemplate } from '../schemas';
+import type { RoleTemplate } from '../userAdmin';
 import { OptionPicker } from './OptionPicker';
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Facility role templates (web: Role / Role Group select). */
+/** Role templates for facilities or pharmacies (web: Role / Role Group select). */
 export function RoleTemplatePicker({
   visible,
   title,

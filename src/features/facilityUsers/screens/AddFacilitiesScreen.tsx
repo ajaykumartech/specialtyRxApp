@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { colors, radius } from '@/theme/colors';
 
-import { RoleTemplatePicker } from '../components/RoleTemplatePicker';
+import { RoleTemplatePicker } from '@/features/shared/components/RoleTemplatePicker';
 import { useAddFacilities, useManageAccess, useRoleTemplates, useUserFacilities } from '../hooks';
 import type { RoleTemplate } from '../schemas';
 

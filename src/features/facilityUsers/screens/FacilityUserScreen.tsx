@@ -21,7 +21,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { TextField } from '@/components/TextField';
 import { colors, radius } from '@/theme/colors';
 
-import { RoleTemplatePicker } from '../components/RoleTemplatePicker';
+import { RoleTemplatePicker } from '@/features/shared/components/RoleTemplatePicker';
 import {
   useCachedFacilityUser,
   useChangeRole,

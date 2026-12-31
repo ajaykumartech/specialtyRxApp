@@ -1,19 +1,17 @@
 import { byText, pick, pickRaw, rowsOf, type Row } from '@/api/loose';
+import { texts } from '@/features/shared/userAdmin';
+
+export {
+  isEmail,
+  parseEntityRoles as parseFacilityRoles,
+  parseRoleTemplates,
+  parseUserLookup,
+  type EntityRole as FacilityRole,
+  type RoleTemplate,
+  type UserLookup,
+} from '@/features/shared/userAdmin';
 
 // Shapes follow the web dashboard's Facility Users page (dev.specialty365.com/facility-users).
-
-const texts = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.flatMap((v) => {
-        const text =
-          typeof v === 'string'
-            ? v
-            : v && typeof v === 'object'
-              ? pick(v as Row, ['role', 'name'])
-              : undefined;
-        return text ? [text] : [];
-      })
-    : [];
 
 // ---------- GET /getusers ----------
 
@@ -95,24 +93,6 @@ export function parseUserFacilities(data: unknown): UserFacility[] {
     .sort((a, b) => byText(a.name, b.name));
 }
 
-// ---------- GET /roletemplates?entity=facility ----------
-
-export type RoleTemplate = { id: string; name: string; roles: string[] };
-
-export function parseRoleTemplates(data: unknown): RoleTemplate[] {
-  return rowsOf(data, ['roleTemplates']).flatMap((row) => {
-    const id = pick(row, ['roleTemplateId', 'id']);
-    if (!id) return [];
-    return [
-      {
-        id,
-        name: pick(row, ['templateName', 'name']) ?? id,
-        roles: texts(pickRaw(row, ['userRoles'])),
-      },
-    ];
-  });
-}
-
 // ---------- GET /facilities: the signed-in user's own access, which decides what they can edit ----------
 
 export type ManagedFacility = { id: string; name: string; canManage: boolean };
@@ -133,34 +113,3 @@ export function parseManagedFacilities(data: unknown): ManagedFacility[] {
     })
     .sort((a, b) => byText(a.name, b.name));
 }
-
-// ---------- GET /userlookup?email ----------
-
-export type UserLookup =
-  | { exists: false }
-  | { exists: true; isDeleted: boolean; name?: string; phone?: string; title?: string };
-
-export function parseUserLookup(data: unknown): UserLookup {
-  const row = data && typeof data === 'object' ? (data as Row) : {};
-  if (pick(row, ['exists']) !== 'true') return { exists: false };
-  return {
-    exists: true,
-    isDeleted: pick(row, ['isDeleted']) === 'true',
-    name: pick(row, ['displayName']),
-    phone: pick(row, ['phone']),
-    title: pick(row, ['title']),
-  };
-}
-
-// ---------- GET /roles?entity=facility ----------
-
-export type FacilityRole = { name: string; label: string };
-
-export function parseFacilityRoles(data: unknown): FacilityRole[] {
-  return rowsOf(data, ['roles']).flatMap((row) => {
-    const name = pick(row, ['name', 'roleName']);
-    return name ? [{ name, label: pick(row, ['label', 'displayName']) ?? name }] : [];
-  });
-}
-
-export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
