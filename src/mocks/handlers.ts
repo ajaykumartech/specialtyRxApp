@@ -12,6 +12,9 @@ import {
   mockDashboardSummary,
   mockFacilities,
   mockFacilityUsers,
+  mockPharmacies,
+  mockPharmacyRoleTemplates,
+  mockPharmacyUsers,
   mockRoleTemplates,
   mockSavedFilters,
 } from './data';
@@ -216,12 +219,21 @@ export const mockHandlers: Record<string, Handler> = {
     return { status: 200, data: { facilities } };
   }),
 
-  [`GET ${ENDPOINTS.facilityUsers.roleTemplates}`]: withAuth(() => ({
+  [`GET ${ENDPOINTS.facilityUsers.roleTemplates}`]: withAuth(({ query }) => ({
     status: 200,
-    data: { roleTemplates: mockRoleTemplates },
+    data: {
+      roleTemplates: query.entity === 'pharmacy' ? mockPharmacyRoleTemplates : mockRoleTemplates,
+    },
   })),
 
   [`POST ${ENDPOINTS.facilityUsers.editInfo}`]: withAuth(({ body }) => {
+    const pharmUser = mockPharmacyUsers.find((u) => u.email === body.email);
+    if (pharmUser) {
+      pharmUser.displayName = String(body.displayName ?? pharmUser.displayName);
+      pharmUser.phone = String(body.phone ?? pharmUser.phone);
+      pharmUser.title = body.title == null ? pharmUser.title : String(body.title);
+      return { status: 200, data: { message: 'User updated' } };
+    }
     const user = mockFacilityUsers.find((u) => u.email === body.email);
     if (!user) return { status: 404, data: { message: 'User not found.' } };
     user.displayName = String(body.displayName ?? user.displayName);
@@ -231,6 +243,13 @@ export const mockHandlers: Record<string, Handler> = {
   }),
 
   [`POST ${ENDPOINTS.facilityUsers.editRole}`]: withAuth(({ body }) => {
+    const pharmacy = mockPharmacyUsers
+      .find((u) => u.email === body.email)
+      ?.pharmacies.find((p) => p.pharmID === body.entityID);
+    if (pharmacy) {
+      pharmacy.roleTemplateId = Number(body.RoleTemplateId);
+      return { status: 200, data: { message: 'User role successfully changed' } };
+    }
     const user = mockFacilityUsers.find((u) => u.email === body.email);
     const facility = user?.facilities.find((f) => f.facID === body.entityID);
     if (!facility) return { status: 404, data: { message: 'Facility not found for user.' } };
@@ -263,7 +282,7 @@ export const mockHandlers: Record<string, Handler> = {
   }),
 
   [`GET ${ENDPOINTS.facilityUsers.lookup}`]: withAuth(({ query }) => {
-    const user = mockFacilityUsers.find(
+    const user = [...mockFacilityUsers, ...mockPharmacyUsers].find(
       (u) => u.email.toLowerCase() === String(query.email ?? '').toLowerCase(),
     );
     return {
@@ -307,9 +326,99 @@ export const mockHandlers: Record<string, Handler> = {
               { name: 'facilityUser', label: 'Facility User' },
               { name: 'facilityAdmin', label: 'Facility Admin' },
             ]
-          : [],
+          : query.entity === 'pharmacy'
+            ? [
+                { name: 'pharmacist', label: 'Pharmacist' },
+                { name: 'pharmacyAdmin', label: 'Pharmacy Admin' },
+                { name: 'technician', label: 'Technician' },
+              ]
+            : [],
     },
   })),
+
+  // ---------- pharmacy users ----------
+  [`GET ${ENDPOINTS.pharmacies.list}`]: withAuth(() => ({
+    status: 200,
+    data: { pharmacies: mockPharmacies },
+  })),
+
+  [`GET ${ENDPOINTS.pharmacies.users}`]: withAuth(() => ({
+    status: 200,
+    data: {
+      users: mockPharmacyUsers.map((u) => ({
+        userId: u.email,
+        email: u.email,
+        displayName: u.displayName,
+        phone: u.phone,
+        title: u.title,
+        isDeleted: false,
+        numberPharmacies: u.pharmacies.length,
+        pharmRole: u.pharmacies.map((p) => ({
+          pharid: p.pharmID,
+          role: pharmRoleOf(p.roleTemplateId),
+        })),
+      })),
+    },
+  })),
+
+  [`GET ${ENDPOINTS.pharmacyUsers.pharmacies}`]: withAuth(({ query }) => {
+    const user = mockPharmacyUsers.find((u) => u.email === query.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    const pharmacies = user.pharmacies.map((p) => {
+      const template = mockPharmacyRoleTemplates.find((t) => t.roleTemplateId === p.roleTemplateId);
+      return {
+        pharmacyId: p.pharmID,
+        pharmName: mockPharmacies.find((m) => m.pharmID === p.pharmID)?.pharmName ?? p.pharmID,
+        userRoles: template?.userRoles ?? [],
+        roleTemplate: template ?? null,
+        templateRoles: [],
+        standardRoles: [],
+      };
+    });
+    return { status: 200, data: { pharmacies } };
+  }),
+
+  [`POST ${ENDPOINTS.pharmacyUsers.removePharmacy}`]: withAuth(({ body }) => {
+    const user = mockPharmacyUsers.find((u) => u.email === body.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    user.pharmacies = user.pharmacies.filter((p) => p.pharmID !== body.pharmID);
+    return { status: 200, data: { message: 'Removed' } };
+  }),
+
+  [`POST ${ENDPOINTS.pharmacyUsers.addPharmacies}`]: withAuth(({ body }) => {
+    const user = mockPharmacyUsers.find((u) => u.email === body.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    const entities = Array.isArray(body.entities)
+      ? (body.entities as Record<string, unknown>[])
+      : [];
+    for (const e of entities) {
+      if (!user.pharmacies.some((p) => p.pharmID === e.entityid)) {
+        // The role group is applied right after by POST /edituser
+        user.pharmacies.push({ pharmID: String(e.entityid), roleTemplateId: 0 });
+      }
+    }
+    return { status: 200, data: { message: 'Added' } };
+  }),
+
+  [`POST ${ENDPOINTS.pharmacyUsers.create}`]: withAuth(({ body }) => {
+    const email = String(body.email ?? '');
+    if (!email.toLowerCase().endsWith('@srxltc.com')) {
+      return { status: 400, data: { message: 'Only srxltc.com email addresses are allowed.' } };
+    }
+    if (mockPharmacyUsers.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+      return { status: 400, data: { message: 'A user with this email already exists.' } };
+    }
+    const templateId = Number(body.RoleTemplateId) || 11;
+    const ids = Array.isArray(body.pharmID) ? body.pharmID.map(String) : [];
+    mockPharmacyUsers.push({
+      displayName: String(body.displayName ?? ''),
+      email,
+      phone: String(body.phone ?? ''),
+      title: body.title ? String(body.title) : null,
+      pharmacies: ids.map((pharmID) => ({ pharmID, roleTemplateId: templateId })),
+    });
+    return { status: 200, data: { message: 'Pharmacy user successfully created' } };
+  }),
 
   // ---------- alert lists ----------
   ...Object.fromEntries(
@@ -387,6 +496,12 @@ function facilityIdsOf(query: Record<string, unknown>): string[] {
   const raw = query.facilityIds;
   if (Array.isArray(raw)) return raw.map(String);
   return raw === undefined || raw === null || raw === '' ? [] : [String(raw)];
+}
+
+function pharmRoleOf(templateId: number) {
+  return (
+    mockPharmacyRoleTemplates.find((t) => t.roleTemplateId === templateId)?.userRoles[0] ?? null
+  );
 }
 
 function roleOf(templateId: number) {

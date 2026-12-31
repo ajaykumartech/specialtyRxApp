@@ -106,6 +106,21 @@ export const ENDPOINTS = {
     create: '/createuser',
   },
 
+  /** Account → Admin → Pharmacy Users (web: /pharmacy-users). Bodies match the web app. */
+  pharmacyUsers: {
+    /** GET ?email -> { pharmacies: [{ pharmacyId, pharmName, userRoles, roleTemplate }] } */
+    pharmacies: '/userpharmacies',
+    /**
+     * POST { displayName, email, phone (digits), title, password, confirmPassword,
+     *        pharmID: [ids], UserRole, RoleTemplateId, UserType: 'PharmacyUser' }
+     */
+    create: '/createpharmuser',
+    /** POST { email, entities: [{ entityid, userRole }] }; role groups then set via /edituser */
+    addPharmacies: '/adduserpharmacies',
+    /** POST { email, pharmID } */
+    removePharmacy: '/removepharmacy',
+  },
+
   pharmacies: {
     list: '/pharmacies',
     users: '/getpharmacyusers',
