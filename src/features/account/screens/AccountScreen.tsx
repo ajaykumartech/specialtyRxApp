@@ -64,6 +64,12 @@ export function AccountScreen() {
               icon={{ ios: 'building.2.fill', android: 'apartment' }}
               onPress={go('/account/admin/facility-users')}
             />
+            {/* Shown for now without actions; their screens come in a later step */}
+            <SettingsRow title="Pharmacy Users" icon={{ ios: 'person.2.fill', android: 'group' }} />
+            <SettingsRow
+              title="Pharmacies"
+              icon={{ ios: 'cross.case.fill', android: 'local_pharmacy' }}
+            />
           </SettingsSection>
         )}
 
