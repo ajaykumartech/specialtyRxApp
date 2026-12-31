@@ -4,6 +4,8 @@ import type { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConf
 const SECRET_KEYS = /token|password|authorization|secret/i;
 const PATIENT_KEYS = /^(patName|patID|patientName|patientId|dob|dateOfBirth|ssn|mrn)$/i;
 const MAX_CHARS = 3000;
+/** Bodies with more values than this are logged as a structure summary. */
+const MAX_NODES = 300;
 
 function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact);
@@ -27,20 +29,58 @@ function parseBody(data: unknown) {
   }
 }
 
+/** Counts values up to `limit`, so a big body is spotted without walking all of it. */
+function isLarge(value: unknown, limit = MAX_NODES): boolean {
+  let count = 0;
+  const stack: unknown[] = [value];
+  while (stack.length) {
+    const v = stack.pop();
+    if (++count > limit) return true;
+    if (Array.isArray(v)) stack.push(...v.slice(0, limit));
+    else if (v && typeof v === 'object') stack.push(...Object.values(v));
+  }
+  return false;
+}
+
+const clip = (text: string, max = 80) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+/** One line for a value: arrays as their length and item fields, objects as their keys. */
+function shapeOf(key: string, value: unknown): string {
+  if (SECRET_KEYS.test(key)) return '[hidden]';
+  if (PATIENT_KEYS.test(key)) return '[patient]';
+  if (Array.isArray(value)) {
+    const first = value.find((v) => v != null);
+    const fields =
+      first && typeof first === 'object' && !Array.isArray(first)
+        ? ` of { ${clip(Object.keys(first).join(', '), 200)} }`
+        : first !== undefined
+          ? ` e.g. ${clip(JSON.stringify(redact(first)))}`
+          : '';
+    return `[${value.length} items]${fields}`;
+  }
+  if (value && typeof value === 'object') {
+    return `{ ${clip(Object.keys(value).join(', '), 200)} }`;
+  }
+  return clip(JSON.stringify(value) ?? String(value));
+}
+
+/** Large bodies: the structure only (keys, array lengths, item fields), never the data. */
+function summarize(body: unknown) {
+  if (Array.isArray(body)) return `summary: ${shapeOf('', body)}`;
+  if (body && typeof body === 'object') {
+    const lines = Object.entries(body).map(([k, v]) => `   ${k}: ${shapeOf(k, v)}`);
+    return `summary:\n${lines.join('\n')}`;
+  }
+  return clip(String(body), MAX_CHARS);
+}
+
 function pretty(value: unknown) {
   const body = parseBody(value);
+  if (isLarge(body)) return summarize(body);
   const text = JSON.stringify(redact(body), null, 2) ?? '';
-  if (text.length <= MAX_CHARS) return text;
-  // print top-level keys first so fields after a long array aren't cut off
-  const summary =
-    body && typeof body === 'object' && !Array.isArray(body)
-      ? Object.entries(body)
-          .map(([k, v]) =>
-            Array.isArray(v) ? `${k}: [${v.length} items]` : `${k}: ${JSON.stringify(redact(v))}`,
-          )
-          .join('\n   ')
-      : '';
-  return `${summary ? `top-level:\n   ${summary}\n` : ''}${text.slice(0, MAX_CHARS)}\n… (${text.length} chars, truncated)`;
+  return text.length <= MAX_CHARS
+    ? text
+    : `${text.slice(0, MAX_CHARS)}\n… (${text.length} chars, truncated)`;
 }
 
 function describe(config?: InternalAxiosRequestConfig) {
