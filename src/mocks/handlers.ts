@@ -172,6 +172,13 @@ export const mockHandlers: Record<string, Handler> = {
 
   [`POST ${ENDPOINTS.user.settings}`]: withAuth(({ body }, account) => {
     const values = (body.settingValues ?? {}) as Record<string, unknown>;
+    // Edit User Settings: an admin saving another user's settings
+    const other = mockFacilityUsers.find((u) => u.email === body.UserId);
+    if (other) {
+      other.settings = { ...other.settings };
+      for (const [key, value] of Object.entries(values)) other.settings[key] = String(value);
+      return { status: 200, data: { message: 'Settings saved.' } };
+    }
     for (const [key, value] of Object.entries(values)) account.user.settings[key] = String(value);
     return { status: 200, data: { message: 'Settings saved.' } };
   }),
@@ -191,6 +198,11 @@ export const mockHandlers: Record<string, Handler> = {
         phone: u.phone,
         title: u.title,
         isDeleted: false,
+        requestorIsAdmin: true,
+        userSettings: Object.entries(u.settings ?? {}).map(([settingName, value]) => ({
+          settingName,
+          value,
+        })),
         numberFacilities: u.facilities.length,
         entityTypeAndRole: u.facilities.map((f) => ({
           facid: f.facID,
@@ -260,6 +272,22 @@ export const mockHandlers: Record<string, Handler> = {
       }
     }
     return { status: 200, data: { message: 'Added' } };
+  }),
+
+  [`POST ${ENDPOINTS.facilityUsers.resetPassword}`]: withAuth(({ body }) => {
+    const user = mockFacilityUsers.find((u) => u.email === body.email);
+    if (!user) return { status: 404, data: { message: 'User not found.' } };
+    if (String(body.password ?? '').length < 4 || body.password !== body.confirmPassword) {
+      return { status: 400, data: { message: 'Passwords must match and be 4+ characters.' } };
+    }
+    return { status: 200, data: { message: 'Password reset', email: user.email } };
+  }),
+
+  [`POST ${ENDPOINTS.facilityUsers.deleteUser}`]: withAuth(({ body }) => {
+    const index = mockFacilityUsers.findIndex((u) => u.email === body.email);
+    if (index < 0) return { status: 404, data: { message: 'User not found.' } };
+    mockFacilityUsers.splice(index, 1);
+    return { status: 200, data: { message: 'User deleted' } };
   }),
 
   [`GET ${ENDPOINTS.facilityUsers.lookup}`]: withAuth(({ query }) => {

@@ -124,6 +124,8 @@ export const mockFacilityUsers: {
   phone: string;
   title: string | null;
   facilities: { facID: string; roleTemplateId: number }[];
+  /** Dashboard widget settings, edited via Edit User Settings */
+  settings?: Record<string, string>;
 }[] = [
   {
     displayName: 'Kristen Tuten',

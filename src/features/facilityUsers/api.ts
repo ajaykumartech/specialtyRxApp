@@ -49,6 +49,30 @@ export const facilityUsersApi = {
     });
   },
 
+  /** Reset Password: sets a new password for the user (min 4 characters, as on the web). */
+  async resetPassword(user: FacilityUser, password: string, confirmPassword: string) {
+    const { data } = await apiClient.post(E.resetPassword, {
+      password,
+      confirmPassword,
+      email: user.email,
+      entityId: user.firstFacility?.facId ?? null,
+    });
+    return data as { message?: string } | undefined;
+  },
+
+  async deleteUser(user: FacilityUser) {
+    await apiClient.post(E.deleteUser, {
+      email: user.email,
+      entityId: user.firstFacility?.facId ?? null,
+      UserId: user.id,
+    });
+  },
+
+  /** Edit User Settings: widget order/visibility plus allowToSetSettings (the lock). */
+  async saveSettings(user: FacilityUser, settingValues: Record<string, string>) {
+    await apiClient.post(ENDPOINTS.user.settings, { UserId: user.id, settingValues });
+  },
+
   async changeRole(email: string, facId: string, templateId: string) {
     await apiClient.post(E.editRole, { entityID: facId, email, RoleTemplateId: templateId });
   },

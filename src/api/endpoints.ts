@@ -104,6 +104,11 @@ export const ENDPOINTS = {
      * the rest are added with addFacilities, as the web does.
      */
     create: '/createuser',
+    /** POST { password, confirmPassword, email, entityId: first facID } — Reset Password */
+    resetPassword: '/adminpwdreset',
+    /** POST { email, entityId: first facID, UserId } — Delete User */
+    deleteUser: '/deleteuser',
+    // Edit User Settings posts { UserId, settingValues } to ENDPOINTS.user.settings
   },
 
   pharmacies: {
@@ -220,11 +225,13 @@ type AlertWidget = {
   path: string;
   /** Response key holding the array when `results` is absent. */
   listKey: string;
-  /**
-   * Key in /alerts/count and /alerts/summary totals. Also the <key> in the user's widget
-   * settings: `widget_<key>_Show` ("true"/"false") and `widget_<key>_SortOrder`.
-   */
+  /** Key in /alerts/count and /alerts/summary totals. */
   countKey: string;
+  /**
+   * The <key> in the user's widget settings, `widget_<key>_Show` ("true"/"false") and
+   * `widget_<key>_SortOrder`, when it differs from countKey (the web uses its widget value).
+   */
+  settingKey?: string;
   /** POST { alertId, readByFaci } */
   readPath: string;
   /** `:type` segment for ENDPOINTS.alerts.detail */
@@ -334,6 +341,7 @@ export const ALERT_WIDGETS = {
     path: '/alfnewscriptneeded',
     listKey: 'alfNewScriptList',
     countKey: 'alfNewScriptNeeded',
+    settingKey: 'alfNewScript',
     readPath: '/alfnewscriptneeded_readByFaci',
     detailType: 'alfnewscriptneeded',
     actionWidget: 'alfNewScriptNeeded',
@@ -344,6 +352,7 @@ export const ALERT_WIDGETS = {
     path: '/alfnonactionordenial',
     listKey: 'alfCostResponseList',
     countKey: 'alfNonActionOrDenial',
+    settingKey: 'alfCostResponse',
     readPath: '/alfnonactionordenial_readByFaci',
     detailType: 'alfnonactionordenial',
   },
@@ -353,6 +362,7 @@ export const ALERT_WIDGETS = {
     path: '/specialtymedornotavailable',
     listKey: 'unavailableMedicationAlertsList',
     countKey: 'specialtyMedOrNotAvailable',
+    settingKey: 'unavailableMedicationAlerts',
     readPath: '/unavailablemedicationalerts_readByFaci',
     detailType: 'unavailablemedicationalerts',
   },
@@ -365,6 +375,12 @@ export type RoleWithPermissions = { permissions?: Record<string, unknown> | null
 
 /** User widget settings from `userInfo.userSettings` (string values, e.g. "true", "3"). */
 export type WidgetUserSettings = Record<string, unknown> | null | undefined;
+
+/** The <key> in `widget_<key>_Show` / `widget_<key>_SortOrder` (same names as the web). */
+export function widgetSettingKey(category: AlertCategoryId): string {
+  const widget: AlertWidget = ALERT_WIDGETS[category];
+  return widget.settingKey ?? widget.countKey;
+}
 
 export function hasWidgetPermission(
   category: AlertCategoryId,
@@ -388,15 +404,14 @@ export function getVisibleWidgets(
   if (!userSettings) return [];
   const categories = Object.keys(ALERT_WIDGETS) as AlertCategoryId[];
   const sortOrder = (category: AlertCategoryId) => {
-    const raw = userSettings?.[`widget_${ALERT_WIDGETS[category].countKey}_SortOrder`];
+    const raw = userSettings?.[`widget_${widgetSettingKey(category)}_SortOrder`];
     const n = raw === undefined || raw === null || raw === '' ? NaN : Number(raw);
     return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
   };
   return categories
     .filter((category) => hasWidgetPermission(category, roles))
     .filter(
-      (category) =>
-        String(userSettings?.[`widget_${ALERT_WIDGETS[category].countKey}_Show`]) !== 'false',
+      (category) => String(userSettings?.[`widget_${widgetSettingKey(category)}_Show`]) !== 'false',
     )
     .map((category, index) => ({ category, index, order: sortOrder(category) }))
     .sort((a, b) => a.order - b.order || a.index - b.index)
@@ -413,7 +428,7 @@ export function buildWidgetSettingsPayload(
 ) {
   const settingValues: Record<string, string> = {};
   widgets.forEach(({ id, visible }, index) => {
-    const key = ALERT_WIDGETS[id].countKey;
+    const key = widgetSettingKey(id);
     settingValues[`widget_${key}_SortOrder`] = String(index);
     settingValues[`widget_${key}_Show`] = String(visible);
   });

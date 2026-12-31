@@ -25,10 +25,12 @@ import { RoleTemplatePicker } from '@/features/shared/components/RoleTemplatePic
 import {
   useCachedFacilityUser,
   useChangeRole,
+  useDeleteFacilityUser,
   useEditUserInfo,
   useManageAccess,
   useRemoveFacility,
   useRoleTemplates,
+  useUserActions,
   useUserFacilities,
 } from '../hooks';
 import type { FacilityUser, RoleTemplate, UserFacility } from '../schemas';
@@ -37,10 +39,19 @@ import type { FacilityUser, RoleTemplate, UserFacility } from '../schemas';
 export function FacilityUserScreen() {
   const { email = '', name } = useLocalSearchParams<{ email: string; name?: string }>();
   const cached = useCachedFacilityUser(email);
-  const user: FacilityUser = cached ?? { id: email, email, name: name || email };
   const access = useManageAccess(email);
   const facilities = useUserFacilities(email);
   const { data: templates = [] } = useRoleTemplates();
+  // Opened from Add Facility User before any list loaded: build the user from their facilities
+  const user: FacilityUser = cached ?? {
+    id: email,
+    email,
+    name: name || email,
+    facilityRoles: (facilities.data ?? []).map((f) => ({ facId: f.id, role: f.roles[0] })),
+  };
+  const actions = useUserActions(user);
+  // Web: "Update User" needs canAddFacilityToUser, otherwise the dialog is "View Facilities"
+  const canEdit = access.canEditUser && actions.canUpdate;
 
   return (
     <View style={styles.screen}>
@@ -58,7 +69,7 @@ export function FacilityUserScreen() {
               tintColor={colors.primary}
             />
           }>
-          {access.canEditUser ? <ProfileForm user={user} /> : <ProfileView user={user} />}
+          {canEdit ? <ProfileForm user={user} /> : <ProfileView user={user} />}
 
           {facilities.isPending ? (
             <ActivityIndicator style={styles.loader} color={colors.primary} />
@@ -75,11 +86,11 @@ export function FacilityUserScreen() {
               userName={user.name}
               facilities={facilities.data ?? []}
               templates={templates}
-              canManage={access.canManage}
+              canManage={(facId) => canEdit && access.canManage(facId)}
             />
           )}
 
-          {access.canEditUser && (
+          {canEdit && (
             <Button
               title="Add facilities"
               variant="secondary"
@@ -91,9 +102,100 @@ export function FacilityUserScreen() {
               }
             />
           )}
+
+          {/* Reset password, settings and delete need the user's id from the list */}
+          {!!cached && (
+            <UserActionsSection
+              user={cached}
+              actions={actions}
+              facilityCount={facilities.data?.length ?? cached.facilityCount ?? 0}
+            />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+/** Web row menu: Reset Password, Edit User Settings, Delete User. */
+function UserActionsSection({
+  user,
+  actions,
+  facilityCount,
+}: {
+  user: FacilityUser;
+  actions: ReturnType<typeof useUserActions>;
+  facilityCount: number;
+}) {
+  const remove = useDeleteFacilityUser(user);
+  if (!actions.canResetPassword && !actions.canEditSettings && !actions.canDelete) return null;
+  const params = { email: user.email, name: user.name };
+
+  const onDelete = () =>
+    Alert.alert(
+      'Delete user?',
+      `Are you sure you want to delete ${user.name}?` +
+        (facilityCount > 0
+          ? ` Deleting this user will also remove them from ${facilityCount} ${
+              facilityCount === 1 ? 'facility' : 'facilities'
+            }.`
+          : ''),
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () =>
+            remove.mutate(undefined, {
+              onSuccess: () => {
+                Alert.alert('User deleted', `${user.name} was deleted.`);
+                router.back();
+              },
+              onError: (e) =>
+                Alert.alert('Could not delete the user', getErrorMessage(e, 'Please try again.')),
+            }),
+        },
+      ],
+    );
+
+  return (
+    <SettingsSection title="ACTIONS">
+      {actions.canResetPassword && (
+        <SettingsRow
+          title="Reset Password"
+          subtitle={
+            actions.resetPasswordDisabled ? 'Only this user’s admin can reset it' : undefined
+          }
+          icon={{ ios: 'key.fill', android: 'key' }}
+          disabled={actions.resetPasswordDisabled}
+          onPress={
+            actions.resetPasswordDisabled
+              ? undefined
+              : () =>
+                  router.push({ pathname: '/account/admin/facility-users/reset-password', params })
+          }
+        />
+      )}
+      {actions.canEditSettings && (
+        <SettingsRow
+          title="Edit User Settings"
+          subtitle="Alert widgets on their dashboard"
+          icon={{ ios: 'slider.horizontal.3', android: 'tune' }}
+          onPress={() =>
+            router.push({ pathname: '/account/admin/facility-users/user-settings', params })
+          }
+        />
+      )}
+      {actions.canDelete && (
+        <SettingsRow
+          title={remove.isPending ? 'Deleting…' : 'Delete User'}
+          icon={{ ios: 'trash.fill', android: 'delete' }}
+          disabled={remove.isPending}
+          onPress={remove.isPending ? undefined : onDelete}
+          showChevron={false}
+        />
+      )}
+    </SettingsSection>
   );
 }
 

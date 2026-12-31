@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useAuthStore } from '@/store/authStore';
 
 import { facilityUsersApi, type NewFacilityUser } from './api';
-import type { FacilityUser, RoleTemplate } from './schemas';
+import { userActionsFor, type FacilityUser, type RoleTemplate } from './schemas';
 
 export const facilityUserKeys = {
   all: ['facility-users'] as const,
@@ -75,6 +75,62 @@ export function useManageAccess(email?: string) {
       isLoading: query.isPending,
     };
   }, [query.data, query.isPending, email, me]);
+}
+
+/** Which row-menu actions the signed-in user has for `user` (same checks as the web). */
+export function useUserActions(user: FacilityUser) {
+  const me = useAuthStore((s) => s.user?.email);
+  const { data: mine = [] } = useQuery({
+    queryKey: facilityUserKeys.managed,
+    queryFn: facilityUsersApi.managedFacilities,
+    staleTime: 10 * 60_000,
+  });
+  return useMemo(
+    () => userActionsFor(user, mine, !!me && me.toLowerCase() === user.email.toLowerCase()),
+    [user, mine, me],
+  );
+}
+
+export function useResetUserPassword(user: FacilityUser) {
+  return useMutation({
+    mutationFn: ({ password, confirm }: { password: string; confirm: string }) =>
+      facilityUsersApi.resetPassword(user, password, confirm),
+  });
+}
+
+export function useDeleteFacilityUser(user: FacilityUser) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => facilityUsersApi.deleteUser(user),
+    onSuccess: () => {
+      // Drop them from every cached list right away, then refetch
+      queryClient.setQueriesData<{ users: FacilityUser[] }>(
+        { queryKey: ['facility-users', 'list'] },
+        (data) => data && { ...data, users: data.users.filter((u) => u.email !== user.email) },
+      );
+      return queryClient.invalidateQueries({ queryKey: ['facility-users', 'list'] });
+    },
+  });
+}
+
+export function useSaveUserSettings(user: FacilityUser) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settingValues: Record<string, string>) =>
+      facilityUsersApi.saveSettings(user, settingValues),
+    onSuccess: (_, settingValues) => {
+      queryClient.setQueriesData<{ users: FacilityUser[] }>(
+        { queryKey: ['facility-users', 'list'] },
+        (data) =>
+          data && {
+            ...data,
+            users: data.users.map((u) =>
+              u.email === user.email ? { ...u, settings: { ...u.settings, ...settingValues } } : u,
+            ),
+          },
+      );
+    },
+  });
 }
 
 function useRefresh(email: string) {
